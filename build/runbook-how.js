@@ -798,9 +798,10 @@
       ok:"Every plug fully home, and the four mains tabs match the wiring page: check [g10](checks#g10)."
     },
     p4t:{
-      need:"The ToFnLED board, its printed housing, a Qwiic cable (JST-SH, 250 mm or more), and two 5 mm × 1 mm disc magnets with super glue, or double-sided tape rated for 80 °C.",
+      need:"The ToFnLED board, its printed housing, a Qwiic cable (JST-SH, 250 mm or more), and two 5 mm × 1 mm disc magnets with super glue, or double-sided tape rated for 80 °C. Optional: clear nail polish or a conformal coating, to coat the board.",
       how:[
         "Skip this step if you don't have one.",
+        "Optional, but the official ToFnLED page highly recommends it: coat the board first, unless it came coated. A thin coat of clear nail polish over the parts on both sides works (a Discord tip). Keep it off the sensor and its film and out of the Qwiic socket, and let it dry fully, overnight to be safe, before you plug it in. The [ToFnLED guide](gtof) has the details.",
         "Scratch up the housing's magnet pockets with a craft blade, add a drop of super glue and seat each magnet flat. On a machine magnets won't stick to, use the double-sided tape instead.",
         "Plug the Qwiic cable into J2 on the back of the PCB, if it isn't in yet.",
         "Run the cable down through the gap on the right side of the machine's sheet metal, plug it into the ToFnLED board, and put the board in its housing.",
@@ -1161,7 +1162,7 @@
     p4q:[['g','tc',null,['Clamp it in J4 and check it']],['d','pcbw',{on:['J4','J6','J1','J7','J9','J2','MAINS'],note:{J7:'Switch wires: GND, S, B',J9:'SSR control: R1 to +, GND to −',J2:'ToFnLED, if you have one',MAINS:'N on J10, L on J11, P on J12, 3 on J13'},cap:'Every socket this step plugs into. Check each mains wire against the wiring page before you push it on.'}]],
     p4k:[['g','tc',null,['Route the lead']]],
     p4l:[['g','scr','@mnt',{funnel:['Wires through the vent'],rear:['Wires through the vent']},'!scr:hl']],
-    p4t:[['g','tof',null,['Magnets into the housing','Cable into J2','Down the side, then over the tank',"Peel off the sensor's film"]]],
+    p4t:[['g','tof',null,['Optional: coat the board','Magnets into the housing','Cable into J2','Down the side, then over the tank',"Peel off the sensor's film"]]],
     p4z:[['d','meter']],
     p5a:[['g','scr','@mnt',SCRT,'!scr:hl']],
     p5b:[['g','scr','@mnt',{front:['Funnel and cup warmer back on'],funnel:['Onto the funnel'],rear:['Cup warmer on, then hook it in']},'!scr:hl']],
