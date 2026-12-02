@@ -1,0 +1,613 @@
+"""The 3D model behind the wiring page's 3D view.
+
+A simplified model of the inside of a Gaggia Classic, built here from plain shapes: the case, each part roughly where it
+sits in the real machine, and every terminal the wiring maps name. Positions come from the official docs' photos of an
+opened Classic and Classic Pro and of finished installs (stock wiring integration and Plug-and-Play/custom wiring), and
+from the official drawings' own views of each part. They are approximate and not to scale; the wiring itself is not
+modelled here at all. Every wire is routed between the two terminals wiring_map.py resolves for it (the same data the
+2D map draws), so the 3D view can only show the connections the 2D map shows. Run `python3 wiring_3d.py` to rebuild
+wiring-3d.json; it fails if a terminal has no place in the model.
+
+Axes, in mm: x to your right as you face the front of the machine, y up, z toward you. The origin is the middle of
+the floor of the upper housing (the compartment under the top cover).
+
+What is certain and what is this site's reading:
+- Where the big parts sit (boiler, pump, inlet, switches, steam valve; SSR and PCB housing in a finished install) is
+  from the official photos.
+- The boiler's four element pins: the official drawings show the boiler from the top with its earth spade up and the
+  steam thermostat's hole (the resettable fuse) on the right; in the photos the earth lug is on the boiler's left and
+  the steam thermostat at the rear. So the drawing is the real boiler turned a quarter turn, which puts the
+  drawing's top-left pin (TL) at the front left, TR rear left, BL front right, BR rear right. That is this site's
+  reading of the two. The wire colors in the official photos agree on which pins are the front pair and which the
+  rear: the Pro's stock drawing has brown on TR and BR and its photo brown on the rear pair; the Classic's has brown
+  on TL and BL and its photo brown on the front pair; the Plug-and-Play 120 V drawing has white neutrals on TR and BR
+  and the photo of a finished install has white on the rear pair. Left against right within a pair rests on the
+  quarter turn alone (both pins of a pair carry the same color). The official photos of an opened Classic and
+  Classic Pro carry stickers H1 to H4 on the four stock connectors: H1 front left, H2 front right, H3 rear left,
+  H4 rear right. Each pin's label here gives both names (TL · H1).
+- Switch spades: numbered as the official drawings do from the back (1 2 3 down the left, 4 5 6 down the right), so
+  from the front 4 5 6 are on your left. The stickers in the official photos match (P4 left of P1 from above; on the
+  Classic's housing 7, P(5-6), 3, 1 from the left).
+- The SSR, from the official photos of finished installs. Pro family: on the rear wall at the left, lying on its
+  side, load screws toward the left wall and control screws toward the middle, + above -. Original Classic: on the
+  rear wall left of the socket, upright, control screws on top (+ left, - right) and load screws underneath. A
+  builder's own SSR may be mounted another way, and the page says to go by the markings on the SSR.
+- The stock 184 °C fuse: on the left part of the boiler's top, lying front to rear, as the photos show it.
+- The power socket: G on the left and L on the right, as the photo's stickers show; the N tab's place is not from a
+  photo.
+- Everything smaller (splices, loose connectors, the sockets on the PCB's face, where the loom runs) is placed for
+  clarity, not from a source.
+"""
+import contextlib
+import io
+import json
+import math
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def r1(v):
+    return round(float(v), 1)
+
+
+def V(*a):
+    return [r1(x) for x in a]
+
+
+def add(a, b):
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+
+
+def sub(a, b):
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+
+
+def mul(a, k):
+    return [a[0] * k, a[1] * k, a[2] * k]
+
+
+def dist(a, b):
+    return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+
+
+def lerp(a, b, t):
+    return [a[i] + (b[i] - a[i]) * t for i in range(3)]
+
+
+def norm(a):
+    d = math.sqrt(sum(x * x for x in a)) or 1.0
+    return [x / d for x in a]
+
+
+# ---------- shapes ----------
+# c: a material name the viewer knows (steel, alu, brass, boiler, black, dark, white, pcb, red, blue, orange,
+# silicone, copper, glass, screen, green, cream). Every shape belongs to one part (or to the shell).
+def box(c, s, col, **k):
+    return dict(t="box", p=V(*c), s=V(*s), c=col, **k)
+
+
+def cyl(c, r, h, col, a="y", **k):
+    return dict(t="cyl", p=V(*c), r=r1(r), h=r1(h), a=a, c=col, **k)
+
+
+def tube(pts, r, col, **k):
+    return dict(t="tube", pts=[V(*p) for p in pts], r=r1(r), c=col, **k)
+
+
+def sph(c, r, col, **k):
+    return dict(t="sph", p=V(*c), r=r1(r), c=col, **k)
+
+
+# terminals in one zone that are close together join directly (a short lead over the boiler, a jumper between two
+# switches); everything else runs through the loom
+ZONE = {"boiler": "bt", "rf": "bt", "st": "bt", "sn": "bt", "J5": "bt", "J6": "bt", "J3": "bt", "bt": "bl", "tc": "bl", "J4": "bl",
+        "swP": "sw", "swB": "sw", "swS": "sw", "housing": "sw", "lampP": "sw", "lampB": "sw", "lampS": "sw", "f": "",
+        "pump": "pu", "n1a": "pu", "sock": "so", "shelly": "so", "x1a": "lw", "x1b": "lw", "s6": "lw", "l4b": "lw", "J1": "lw", "J2": "lw"}
+X, Y, Z = [1, 0, 0], [0, 1, 0], [0, 0, 1]
+NX, NY, NZ = [-1, 0, 0], [0, -1, 0], [0, 0, -1]
+
+
+class Model:
+    """one family's machine: parts (shapes), terminals (a point, the way a wire leaves it, the loom nodes it can
+    join) and the loom (nodes and edges the router runs wires along)"""
+
+    def __init__(self, fam, volts, shelly=False):
+        self.fam, self.volts, self.shelly = fam, volts, shelly
+        self.parts = {}   # id -> {n, prims, of?, q?}
+        self.terms = {}   # name -> {p, e, part, l, nodes, lead}
+        self.nodes = {}
+        self.edges = []   # (a, b, side) side: L (mains side), R (low-voltage side), '' either
+        self.shell = {}
+        self.areas = {}
+
+    CTX = ("sock", "pump", "boiler", "sol", "swP", "swB", "swS", "housing", "lampP", "lampB", "lampS", "chassis", "cup")
+
+    def part(self, pid, name, prims, of=None, q=None, lp=None, short=None):
+        d = {"n": name, "prims": prims}
+        if pid in self.CTX:
+            d["ctx"] = 1
+        if of:
+            d["of"] = of
+        if q:
+            d["q"] = q
+        if lp:
+            d["lp"] = V(*lp)
+        if short:
+            d["s"] = short
+        self.parts[pid] = d
+
+    def t(self, name, p, e, part, label="", nodes=(), lead=11.0, zone=None):
+        if zone is None:
+            zone = ZONE.get(part, ZONE.get(part.split(":")[0], ""))
+        self.terms[name] = {"p": list(map(float, p)), "e": e, "part": part, "l": label, "nodes": list(nodes), "lead": lead, "zone": zone}
+
+    def node(self, name, p):
+        self.nodes[name] = list(map(float, p))
+
+    def edge(self, a, b, side=""):
+        self.edges.append((a, b, side))
+
+
+# ---------- the machine ----------
+H = 150.0          # floor of the upper housing to its top rim
+ZR, ZF = -115.0, 115.0
+XR, XF, ZT = 110.0, 76.0, -10.0   # half width at the rear and at the front; where the sides start to taper
+
+
+def wall_x(z):
+    """half width of the housing at depth z"""
+    if z <= ZT:
+        return XR
+    return XR - (z - ZT) / (ZF - ZT) * (XR - XF)
+
+
+def spade(c, e, col="steel", w=6.3, l=8.0):
+    """a 6.3 mm tab pointing along e, centred half its length out from c"""
+    ax = "x" if abs(e[0]) > .5 else "y" if abs(e[1]) > .5 else "z"
+    s = {"x": (l, .9, w), "y": (w, l, .9), "z": (w, .9, l)}[ax]
+    return box(add(c, mul(e, -l / 2)), s, col)
+
+
+def build(fam, volts, shelly=False):
+    m = Model(fam, volts, shelly)
+    gc = fam == "GC"
+    # ----- shell: the upper housing (walls drawn from the inside only, so the near ones never hide the parts),
+    # and the rest of the machine as a ghost for bearings
+    m.shell = {
+        "foot": [[-XR, ZR], [XR, ZR], [XR, ZT], [XF, ZF], [-XF, ZF], [-XR, ZT]],
+        "h": H,
+        "skin": "steel" if gc else "dark",
+        "ghost": [
+            # lower body: back column with the tank, base and drip tray, group head, portafilter, steam wand
+            box((0, -120, -70), (2 * XR, 240, 90), "ghost"),
+            box((0, -222, 20), (2 * XR, 36, 190), "ghost"),
+            box((0, -200, 62), (2 * XF + 30, 8, 104), "ghost2"),
+            cyl((2, -14, 45), 34, 28, "ghost2"),
+            cyl((2, -34, 45), 37, 14, "ghost2"),
+            box((2, -36, 100), (16, 12, 70), "ghost2"),
+            tube([(86, 60, 62), (104, 30, 74), (108, -40, 80), (104, -110, 86)], 4, "ghost2"),
+            # the top cover, lifted off: only its rim is drawn (by the viewer)
+        ],
+        "vents": [[-20 + i * 14, 132, ZR + .6] for i in range(7)],
+    }
+    # ----- power socket, on the rear wall (moved out into the enclosure with the Shelly)
+    sz = ZR + 9 if not shelly else ZR - 42
+    sx = -9.0
+    m.part("sock", "Power socket", [box((sx, 22, sz), (30, 24, 18), "black"),
+                                    spade((sx - 6, 30, sz + 17), Z), spade((sx + 6, 30, sz + 17), Z), spade((sx, 18, sz + 17), Z)],
+           lp=(sx, 40, sz + 6), short="Socket")
+    sn = ("RC",) if not shelly else ("EN",)
+    m.t("sock:G", (sx - 6, 30, sz + 17), Z, "sock", "G", sn)
+    m.t("sock:L", (sx + 6, 30, sz + 17), Z, "sock", "L", sn)
+    m.t("sock:N", (sx, 18, sz + 17), Z, "sock", "N", sn)
+    # ----- pump, with its 110 °C thermal fuse (the Classic's sits further left)
+    px, py, pz = (-52, 46, -52) if gc else (-10, 55, -55)
+    pump = [box((px, py, pz), (40, 40, 44), "black"),
+            cyl((px - 26, py + 4, pz + 6), 9, 24, "black", a="x"),
+            cyl((px - 42, py + 4, pz + 6), 4, 10, "brass", a="x"),
+            cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
+            spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
+    m.part("pump", "Pump", pump, lp=(px, py + 26, pz), short="Pump")
+    pn = ("PU",)
+    m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn, lead=8)
+    m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn, lead=8)
+    # the fuse: taped to the coil; its two leads end in connectors beside the pump
+    fx, fy, fz = px + 14, py - 6, pz + 26
+    m.part("pfuse", "Pump's 110 °C fuse", [sph((px + 8, py + 6, pz + 23), 4.5, "blue"),
+                                           tube([(px + 8, py + 6, pz + 23), (px + 12, py, pz + 27), (fx - 3, fy, fz)], 1.1, "white"),
+                                           tube([(px + 8, py + 6, pz + 23), (px + 14, py + 2, pz + 27), (fx + 5, fy, fz)], 1.1, "white")],
+           of="pump", q=".fuse", lp=(px + 8, py + 16, pz + 23), short="110 °C fuse")
+    for nm, dx in (("pf:in", -3), ("pf:out", 5), ("pf:1", -3), ("pf:2", 5), ("pf:tab", 1)):
+        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", pn, lead=7)
+    # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
+    bx, bz = 2.0, 45.0
+    boiler = [cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
+              cyl((bx, 76, bz), 30, 6, "boiler"),
+              # steam valve body and the knob outside the right-hand wall
+              cyl((bx + 46, 80, bz), 9, 76, "boiler", a="x"), cyl((wall_x(bz) + 14, 80, bz), 17, 26, "black", a="x"),
+              # the steam pipe's loop behind the valve
+              tube([(bx + 56, 84, bz - 4), (bx + 60, 96, bz - 30), (bx + 50, 70, bz - 46), (bx + 34, 30, bz - 40)], 3.2, "steel"),
+              # earth lug
+              box((bx - 40, 70, bz), (6, 10, 8), "steel")]
+    PIN = {"b:TL": (bx - 28, bz + 17, "TL · H1"), "b:TR": (bx - 28, bz - 13, "TR · H3"), "b:BL": (bx + 28, bz + 17, "BL · H2"), "b:BR": (bx + 28, bz - 13, "BR · H4")}
+    for nm, (x, z, lab) in PIN.items():
+        boiler += [cyl((x, 80, z), 5, 10, "steel"), cyl((x, 87, z), 3.2, 5, "white")]
+    m.part("boiler", "Boiler", boiler, lp=(bx, 100, bz + 4), short="Boiler")
+    for nm, (x, z, lab) in PIN.items():
+        m.t(nm, (x, 90, z), Y, "boiler", lab, ("BTL",) if x < bx else ("BTB", "FC"), lead=10)
+    m.t("b:gnd", (bx - 44, 70, bz), NX, "boiler", "earth", ("BTL",), lead=9, zone="bl")
+    # the stock 184 °C thermal fuse, under its clip on the boiler's top (drawn only where the map draws it)
+    fzx = bx - 12
+    m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z"), box((fzx, 84, bz + 2), (12, 2, 10), "steel")],
+           of="boiler", q=".fuse", lp=(fzx, 94, bz + 2), short="184 °C fuse")
+    m.t("b:fuseL", (fzx, 82, bz + 14), Z, "boiler", "", ("BTL",), lead=8)
+    m.t("b:fuseR", (fzx, 82, bz - 10), NZ, "boiler", "", ("BTB", "BTL"), lead=8)
+    # thermostat holes: brew on the boiler's left side, under the earth lug; steam on its top at the rear
+    btp = (bx - 40, 40, bz)
+    stp = (bx + 6, 80, bz - 30)
+    m.t("b:bt", (btp[0] - 8, btp[1], btp[2]), NX, "boiler", "", ("BTL",), lead=6, zone="bl")
+    m.t("b:st", (stp[0], stp[1] + 8, stp[2]), Y, "boiler", "", ("BTB",), lead=6)
+    m.part("bt", "Brew thermostat", [cyl((btp[0] - 3, btp[1], btp[2]), 8, 10, "black", a="x"), spade((btp[0] - 14, btp[1] + 4, btp[2] - 4), NX), spade((btp[0] - 14, btp[1] + 4, btp[2] + 4), NX)],
+           lp=(btp[0] - 12, btp[1] + 14, btp[2]), short="Brew thermostat")
+    m.t("bt:a", (btp[0] - 14, btp[1] + 4, btp[2] - 4), NX, "bt", "", ("BTL",), lead=8)
+    m.t("bt:b", (btp[0] - 14, btp[1] + 4, btp[2] + 4), NX, "bt", "", ("BTL",), lead=8)
+    m.part("st", "Steam thermostat", [cyl((stp[0], stp[1] + 2, stp[2]), 8, 10, "black"), spade((stp[0] - 5, stp[1] + 13, stp[2]), Y), spade((stp[0] + 5, stp[1] + 13, stp[2]), Y)],
+           lp=(stp[0], stp[1] + 22, stp[2]), short="Steam thermostat")
+    m.t("st:a", (stp[0] - 5, stp[1] + 13, stp[2]), Y, "st", "", ("BTB",), lead=8)
+    m.t("st:b", (stp[0] + 5, stp[1] + 13, stp[2]), Y, "st", "", ("BTB",), lead=8)
+    # the install's parts in those holes: thermocouple, 185 °C resettable fuse
+    m.part("tc", "Thermocouple", [cyl((btp[0] - 2, btp[1], btp[2]), 3.5, 9, "steel", a="x"), cyl((btp[0] - 9, btp[1], btp[2]), 2, 8, "copper", a="x")],
+           lp=(btp[0] - 12, btp[1] + 12, btp[2]), short="Thermocouple")
+    m.t("tc", (btp[0] - 13, btp[1], btp[2]), NX, "tc", "", ("BTL",), lead=8)
+    m.part("rf", "Resettable fuse, 185 °C", [cyl((stp[0], stp[1] + 1, stp[2]), 8.5, 9, "white"), cyl((stp[0], stp[1] + 6, stp[2]), 2.5, 3, "red"),
+                                             spade((stp[0], stp[1] + 9, stp[2] + 8), Y), spade((stp[0], stp[1] + 9, stp[2] - 8), Y)],
+           lp=(stp[0], stp[1] + 22, stp[2]), short="Resettable fuse")
+    m.t("rf:L", (stp[0], stp[1] + 9, stp[2] + 8), Y, "rf", "", ("BTB",), lead=8)
+    m.t("rf:R", (stp[0], stp[1] + 9, stp[2] - 8), Y, "rf", "", ("BTB",), lead=8)
+    # ----- 3-way valve, on the floor at the front left of the boiler
+    vx, vz = -54.0, 71.0
+    m.part("sol", "3-way solenoid valve", [box((vx, 20, vz), (26, 28, 26), "black"), cyl((vx, 4, vz), 9, 8, "brass"),
+                                           spade((vx - 6, 42, vz - 5), Y), spade((vx + 6, 42, vz - 5), Y), spade((vx, 42, vz + 7), Y)],
+           lp=(vx, 52, vz), short="3-way valve")
+    m.t("sol:L", (vx - 6, 42, vz - 5), Y, "sol", "L", ("FLo",), lead=8)
+    m.t("sol:R", (vx + 6, 42, vz - 5), Y, "sol", "R", ("FLo",), lead=8)
+    m.t("sol:gnd", (vx, 42, vz + 7), Y, "sol", "earth", ("FLo",), lead=8)
+    # ----- earth points: a spade on the chassis (left wall), and the cup warmer plate's tabs (the top cover, lifted off)
+    cx = -wall_x(-28) + 2
+    m.part("chassis", "Chassis ground", [box((cx, 40, -24), (3, 16, 22), "steel"), spade((cx + 9, 40, -28), X), spade((cx + 9, 40, -20), X)],
+           lp=(cx + 4, 54, -24), short="Chassis earth")
+    m.t("chassis", (cx + 9, 40, -28), X, "chassis", "", ("LW2", "LW3"), lead=8)
+    m.t("chassis:b", (cx + 9, 40, -20), X, "chassis", "", ("LW2", "LW3"), lead=8)
+    ux, uz = -84.0, 4.0
+    m.part("cup", "Cup warmer ground", [box((ux, H + 1, uz), (22, 1.6, 16), "steel"), spade((ux - 6, H - 3, uz), NY), spade((ux + 6, H - 3, uz), NY)],
+           lp=(ux, H + 10, uz), short="Cup warmer earth")
+    m.t("cup", (ux - 6, H - 3, uz), NY, "cup", "", ("LW2",), lead=10)
+    m.t("cup:a", (ux + 6, H - 3, uz), NY, "cup", "", ("LW2",), lead=10)
+    # ----- the front panel: three switches with a lamp under each (Pro family), or one switch housing (Classic)
+    SW_Z = ZF - 12
+    TIP = ZF - 29
+    if not gc:
+        for pid, pre, nm, x0, dp in (("swP", "pwr", "Power switch", -36, "DPST"), ("swB", "brew", "Brew switch", 0, "DPST"), ("swS", "steam", "Steam switch", 36, "DPDT")):
+            pr = [box((x0, 105, SW_Z), (28, 36, 24), "black"), box((x0, 105, ZF + 2), (24, 30, 5), "dark")]
+            for n in range(1, 7):
+                x = x0 + (7 if n <= 3 else -7)
+                y = 105 + 12 - ((n - 1) % 3) * 12
+                pr.append(spade((x, y, TIP), NZ))
+                m.t(f"{pre}{n}", (x, y, TIP), NZ, pid, str(n), ("FL", "FC", "FR"), lead=10)
+            m.part(pid, nm, pr, lp=(x0, 130, SW_Z - 4), short=nm)
+        for pid, nm, x0 in (("lampP", "Power lamp", -36), ("lampB", "Brew lamp", 0), ("lampS", "Steam lamp", 36)):
+            m.part(pid, nm, [box((x0, 76, ZF - 9), (13, 9, 18), "red"), box((x0, 76, ZF + 1.5), (11, 7, 3), "red")], lp=(x0, 66, ZF - 10), short=nm)
+            m.t(f"{pid}:A", (x0 - 3, 76, ZF - 19), NZ, pid, "", ("FL", "FC", "FR"), lead=7)
+            m.t(f"{pid}:B", (x0 + 3, 76, ZF - 19), NZ, pid, "", ("FL", "FC", "FR"), lead=7)
+    else:
+        pr = [box((0, 100, SW_Z), (112, 48, 24), "black"), box((-36, 100, ZF + 2), (26, 34, 5), "dark"), box((0, 100, ZF + 2), (40, 34, 5), "dark"), box((36, 100, ZF + 2), (26, 34, 5), "dark")]
+        # from the front, left to right: on/off, the wide steam rocker (the steam and spare sections), brew
+        for sec, x in (("On/Off", -36), ("Spare", -12), ("Steam", 12), ("Brew", 36)):
+            nums = {"On/Off": (7, 8), "Spare": (5, 6), "Steam": (3, 4), "Brew": (1, 2)}[sec]
+            for lab, y in ((str(nums[0]), 114), ("P", 100), (str(nums[1]), 86)):
+                pr.append(spade((x, y, TIP), NZ))
+                m.t(f"hs:{sec} {lab}", (x, y, TIP), NZ, "housing", lab, ("FL", "FC", "FR"), lead=10)
+        m.part("housing", "Switch housing", pr, lp=(0, 132, SW_Z - 4), short="Switch housing")
+        m.part("lampP", "Internal power lamp", [box((-36, 100, ZF + 5), (8, 8, 2), "red")], lp=(-36, 76, ZF), short="Power lamp")
+        m.part("lampB", "Internal brew lamp", [box((36, 100, ZF + 5), (8, 8, 2), "red")], lp=(36, 76, ZF), short="Brew lamp")
+        m.part("l4b", "L4b, left loose", [box((-64, 84, 62), (8, 8, 16), "white")], lp=(-64, 94, 62), short="L4b, loose")
+        m.t("l4b", (-64, 84, 53), NZ, "l4b", "", ("LW1",), lead=6)
+    # ----- the install: SSR on the rear wall at the left, PCB in its housing on the rear wall at the right
+    rz = ZR + 12
+    if gc:
+        # original Classic: upright, left of the socket, control screws on top (+ left, - right) and load screws
+        # underneath, as the official photos of a Classic install show it (and as the official drawing draws the SSR)
+        rx, ry = -54.0, 98.0
+        body, face, top = (45, 58, 24), (34, 30, 1), 32
+        SCR = {"ssr:+": (rx - 12, ry + 22), "ssr:-": (rx + 12, ry + 22), "ssr:L": (rx - 12, ry - 22), "ssr:R": (rx + 12, ry - 22)}
+    else:
+        # Pro family: on its side, load screws toward the left wall, control screws toward the middle, + above -, as
+        # the official photos of both installs show it (the drawing's SSR turned a quarter turn)
+        rx, ry = -62.0, 100.0
+        body, face, top = (58, 45, 24), (30, 34, 1), 30
+        SCR = {"ssr:L": (rx - 22, ry + 10), "ssr:R": (rx - 22, ry - 10), "ssr:+": (rx + 22, ry + 10), "ssr:-": (rx + 22, ry - 10)}
+    m.part("ssr", "Solid-state relay (SSR)", [box((rx, ry, rz), body, "white"), box((rx, ry, rz + 12.4), face, "blue")] +
+           [cyl((x, y, rz + 13), 4, 3, "steel", a="z") for x, y in SCR.values()],
+           lp=(rx, ry + top, rz + 4), short="SSR")
+    for nm, (x, y) in SCR.items():
+        m.t(nm, (x, y, rz + 14), Z, "ssr", {"ssr:L": "load", "ssr:R": "load", "ssr:+": "+", "ssr:-": "−"}[nm], ("RL",) if nm in ("ssr:L", "ssr:R") else ("RL", "RH"), lead=10)
+    qx, qy = 60.0, 86.0
+    qz = ZR + 11
+    fz2 = qz + 11.5     # the board's face
+    pcb = [box((qx, qy, qz), (84, 64, 22), "black"), box((qx, qy, fz2 - .4), (76, 56, 1.2), "pcb")]
+    SOCK = {  # socket: (x, y, pins left to right or top to bottom, dx, dy)
+        "J13": (qx - 34, qy + 20, ["3"], 0, 0), "J12": (qx - 34, qy + 9, ["P"], 0, 0), "J11": (qx - 34, qy - 2, ["L"], 0, 0), "J10": (qx - 34, qy - 13, ["N"], 0, 0),
+        "J6": (qx - 14, qy + 22, ["5V", "GND", "P"], 4, 0), "J4": (qx + 12, qy + 22, ["−", "+"], 5, 0),
+        "J7": (qx + 31, qy + 14, ["GND", "S", "B"], 0, -4), "J5": (qx + 31, qy - 4, ["GND", "B15", "A12"], 0, -4),
+        "J1": (qx - 14, qy - 22, ["GND", "TX", "RX", "5V"], 4, 0), "J9": (qx + 12, qy - 22, ["GND", "R1", "R2"], 4, 0),
+    }
+    m.jsock = {}
+    for J, (x, y, pins, dx, dy) in SOCK.items():
+        n = len(pins)
+        mains = J in ("J10", "J11", "J12", "J13")
+        if mains:
+            pcb.append(dict(spade((x, y, fz2 + 8), Z), j=J))
+            w, h = 9, 8
+        else:
+            w, h = (abs(dx) * (n - 1) + 6, 6) if dx else (6, abs(dy) * (n - 1) + 6)
+            pcb.append(box((x + dx * (n - 1) / 2, y + dy * (n - 1) / 2, fz2 + 2.5), (w, h, 5), "cream", j=J))
+        m.jsock[J] = V(x + dx * (n - 1) / 2, y + dy * (n - 1) / 2, fz2 + (9 if mains else 6))
+        for i, pn in enumerate(pins):
+            m.t(f"{J}:{pn}", (x + dx * i, y + dy * i, fz2 + (8 if mains else 5)), Z, "pcb", f"{J} {pn}", ("RR",), lead=10 if mains else 8)
+    m.part("pcb", "Gaggiuino PCB", pcb, lp=(qx, qy + 40, qz + 6), short="PCB")
+    # ----- pressure sensor, behind the boiler by the pump hose; its cable end
+    sx2, sy2, sz2 = 36.0, 26.0, -12.0
+    m.part("psens", "Pressure sensor", [cyl((sx2, sy2, sz2), 10, 30, "steel", a="x"), cyl((sx2 - 20, sy2, sz2), 6, 12, "brass", a="x"), cyl((sx2 + 19, sy2, sz2), 6, 8, "black", a="x")],
+           lp=(sx2, sy2 + 18, sz2), short="Pressure sensor")
+    for nm in ("ps:OUT", "ps:GND", "ps:5V"):
+        m.t(nm, (sx2 + 23, sy2, sz2), X, "psens", "", ("PSN",), lead=8)
+    # ----- screen, on the front under the lamps; its cable comes in round the right-hand side
+    m.part("screen", "Screen", [box((0, 34, ZF + 9), (112, 72, 14), "black"), box((0, 34, ZF + 16.2), (96, 58, .8), "screen")],
+           lp=(0, -8, ZF + 10), short="Screen")
+    for nm in ("scr:GND", "scr:RX", "scr:TX", "scr:5V"):
+        m.t(nm, (44, 40, ZF + 2), [.5, .5, -.7], "screen", "", ("RW3",), lead=14)
+    # ----- small pieces of the harness
+    sn_p = (bx + 4, 104, bz - 52)
+    m.part("sn", "BN2 neutral splice", [cyl(sn_p, 3, 16, "blue", a="x")], lp=(sn_p[0], sn_p[1] + 10, sn_p[2]), short="BN2 splice")
+    m.t("sn:in", (sn_p[0] + 8, sn_p[1], sn_p[2]), X, "sn", "", ("BTB",), lead=6)
+    m.t("sn:out", (sn_p[0] - 8, sn_p[1], sn_p[2]), NX, "sn", "", ("BTB", "RH"), lead=6)
+    if not gc:
+        for pid, nm, y, z, lab in (("x1b", "X1b in L4b: the lamps' switched line", 74, 56, "X1b"), ("x1a", "X1a in L2b: the boiler lamp's heater side", 62, 46, "X1a")):
+            x = -wall_x(z) + 16
+            m.part(pid, nm, [box((x, y, z), (8, 8, 22), "white")], lp=(x, y + 10, z), short=lab)
+            m.t(f"{pid}:lamp", (x, y, z + 11), Z, pid, "", ("LW1",), lead=6)
+            m.t(f"{pid}:hx", (x, y, z - 11), NZ, pid, "", ("LW1",), lead=6)
+        m.part("n1a", "N1a and P2b at the pump fuse", [box((fx + 5, fy + 14, fz + 2), (8, 16, 8), "white")], lp=(fx + 5, fy + 28, fz + 2), short="N1a")
+        m.t("n1a:hx", (fx + 5, fy + 22, fz + 2), Y, "n1a", "", ("PU",), lead=6)
+        m.t("n1a:fuse", (fx + 5, fy + 6, fz + 2), NY, "n1a", "", ("PU",), lead=5)
+        s6 = (-wall_x(64) + 20, 96, 64)
+        m.part("s6", "BN2 S6 Shelly output splice", [cyl(s6, 3, 16, "blue", a="z")], lp=(s6[0], s6[1] + 10, s6[2]), short="S6 splice")
+        m.t("s6:in", (s6[0], s6[1], s6[2] + 8), Z, "s6", "", ("FL", "LW1"), lead=6)
+        m.t("s6:out", (s6[0], s6[1], s6[2] - 8), NZ, "s6", "", ("LW1",), lead=6)
+    # ----- the Shelly, outside the rear wall in its enclosure, with the socket
+    ez = ZR - 26
+    m.part("encl", "Shelly enclosure", [box((sx, 30, ez), (76, 64, 50), "glassbox")], lp=(sx, 70, ez), short="Shelly enclosure")
+    m.part("shelly", "Shelly smart relay", [box((sx, 44, ez + 4), (42, 18, 36), "blue")], lp=(sx, 60, ez + 4), short="Shelly")
+    for i, nm in enumerate(("O", "SW", "L", "N")):
+        m.t(f"sh:{nm}", (sx - 15 + i * 10, 44, ez + 23), Z, "shelly", nm, ("EN",), lead=5)
+    # ----- factory crimp splices (Pro family), in the loom
+    for jid, p, ax in (("J0", (-wall_x(-30) + 14, 66, -34), "z"), ("J1", (-wall_x(60) + 12, 84, 62), "z"), ("J2", (-wall_x(44) + 12, 72, 40), "z"),
+                       ("J3", (bx - 46, 96, bz - 14), "z"), ("J4", (bx - 52, 84, bz + 14), "z"), ("J5", (bx - 14, 104, bz - 34), "x"), ("J6", (bx, 102, bz + 22), "x")):
+        e = X if ax == "x" else Z
+        m.part(jid, "Factory splice", [cyl(p, 3, 14, "cream", a=ax)], lp=(p[0], p[1] + 9, p[2]), short=jid)
+        near = {"J0": ("LW3", "LW2"), "J1": ("LW1", "FL"), "J2": ("LW1",), "J3": ("BTL",), "J4": ("BTL",), "J5": ("BTB",), "J6": ("FC", "BTL")}[jid]
+        m.t(f"{jid}:a", add(p, mul(e, 7)), e, jid, "", near, lead=6)
+        m.t(f"{jid}:b", add(p, mul(e, -7)), mul(e, -1), jid, "", near, lead=6)
+    # ----- stock connectors that the stock-wiring install moves, parks or leaves: each drawn where it ends up
+    SP = {  # Pro family
+        "Ba": ((btp[0] - 22, btp[1] + 14, btp[2] - 8), ("BTL",)), "Bb": ((btp[0] - 22, btp[1] + 14, btp[2] + 8), ("BTL",)),
+        "Sa": ((rx - 40, ry - 14, rz + 26), ("RL",)), "Sb": ((rx - 40, ry + 12, rz + 26), ("RL",)),
+        "Pb": ((px - 30, py - 30, pz - 22), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),
+        "B4": ((-14, 124, TIP - 14), ("FC", "FL")), "S4": ((43, 117, TIP - 8), ("FR",)), "S5": ((58, 84, TIP - 16), ("FR",)),
+        # Classic
+        "P1-2": ((36, 100, TIP - 10), ("FR", "FC")), "1": ((48, 122, TIP - 14), ("FR",)), "2": ((48, 78, TIP - 14), ("FR",)),
+        "3": ((14, 126, TIP - 12), ("FC",)), "P3-4": ((12, 100, TIP - 8), ("FC",)), "F": ((px + 6, py - 36, pz - 10), ("PU",)),
+    }
+    for lab, (p, near) in SP.items():
+        pid = "f:" + lab
+        m.part(pid, "Stock connector " + lab, [box(p, (7, 7, 12), "cream")], lp=(p[0], p[1] + 9, p[2]), short=lab)
+        m.t(pid, add(p, (0, 0, -6)), NZ, pid, lab, near, lead=6)
+        m.t(pid + "~", add(p, (0, 0, 6)), Z, pid, lab, near, lead=6)
+    # ----- the loom: where wires run. Mains keeps to the left wall and the rear, low voltage to the right wall,
+    # as the official install photos route them
+    n = m.node
+    n("FL", (-58, 100, 70)); n("FC", (0, 106, 70)); n("FR", (58, 100, 70))
+    n("LW1", (-wall_x(52) + 14, 72, 52)); n("LW2", (-96, 62, 0)); n("LW3", (-97, 62, -56))
+    n("RL", (-72, 74, -80)); n("RH", (0, 104, -88)); n("RC", (4, 48, -84)); n("RR", (58, 62, -78))
+    n("RW1", (96, 60, -50)); n("RW2", (96, 62, 4)); n("RW3", (wall_x(54) - 12, 102, 54))
+    n("BTL", (bx - 50, 98, bz)); n("BTB", (bx + 4, 106, bz - 50))
+    n("PU", (px - 14, 22, pz - 30) if not gc else (px + 4, 14, pz - 32))
+    n("FLo", (-wall_x(56) + 12, 44, 54)); n("PSN", (66, 42, -14))
+    n("EN", (-9, 30, ZR - 2))
+    e = m.edge
+    e("FL", "FC"); e("FC", "FR")
+    e("FL", "LW1", "L"); e("LW1", "LW2", "L"); e("LW2", "LW3", "L"); e("LW3", "RL", "L")
+    e("RL", "RC"); e("RC", "RR"); e("RL", "RH"); e("RH", "RR"); e("RH", "RC")
+    e("RR", "RW1", "R"); e("RW1", "RW2", "R"); e("RW2", "RW3", "R"); e("RW3", "FR", "R")
+    e("LW1", "BTL", "L"); e("LW2", "BTL", "L"); e("BTL", "BTB"); e("BTL", "FC"); e("BTB", "RH"); e("BTB", "FC")
+    e("PU", "RC"); e("PU", "LW3", "L"); e("PU", "RL")
+    e("FLo", "LW1", "L"); e("FLo", "LW2", "L")
+    e("PSN", "RW1", "R"); e("PSN", "RW2", "R"); e("BTB", "PSN")
+    e("EN", "RC")
+    # ----- camera spots
+    m.areas = {
+        "whole": {"n": "Whole machine", "c": V(0, 58, 4), "r": 152, "dir": V(-.55, .62, .78)},
+        "front": {"n": "Switches", "c": V(0, 98, 78), "r": 105, "dir": V(-.25, .75, -.62)},
+        "boiler": {"n": "Boiler", "c": V(bx, 78, bz - 6), "r": 100, "dir": V(-.3, .9, .35)},
+        "rear": {"n": "SSR and PCB", "c": V(0, 90, -94), "r": 110, "dir": V(-.1, .45, .9)},
+        "pump": {"n": "Pump and socket", "c": V((px + 6) / 2, 40, -68), "r": 100, "dir": V(-.5, .45, .75)},
+    }
+    return m
+
+
+# ---------- routing ----------
+def offsets(i):
+    """a small sideways shift for wire i in a bundle: any two wires differ in at least two axes, so they never lie
+    on top of each other along a wall or a drop"""
+    col, row = i % 7, (i // 7) % 7
+    dep = (col + 2 * row) % 7
+    s = 2.7
+    return [(col - 3) * s, (row - 1.5) * s, (dep - 3) * s]
+
+
+def shortest(m, a, b, lv):
+    import heapq
+    adj = {}
+    for x, y, side in m.edges:
+        w = dist(m.nodes[x], m.nodes[y]) * (2.6 if (side == "L" and lv) or (side == "R" and not lv) else 1.0)
+        adj.setdefault(x, []).append((y, w))
+        adj.setdefault(y, []).append((x, w))
+    best = {a: 0.0}
+    prev = {}
+    pq = [(0.0, a)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u == b:
+            break
+        if d > best.get(u, 1e18):
+            continue
+        for v, w in adj.get(u, []):
+            nd = d + w
+            if nd < best.get(v, 1e18):
+                best[v] = nd
+                prev[v] = u
+                heapq.heappush(pq, (nd, v))
+    if b not in best:
+        return None, 1e18
+    path = [b]
+    while path[-1] != a:
+        path.append(prev[path[-1]])
+    return path[::-1], best[b]
+
+
+def route(m, ta, tb, lv, idx):
+    A, B = m.terms[ta], m.terms[tb]
+    pa, pb = A["p"], B["p"]
+    ea, eb = add(pa, mul(norm(A["e"]), A["lead"])), add(pb, mul(norm(B["e"]), B["lead"]))
+    d = dist(pa, pb)
+    shared = (A["zone"] and A["zone"] == B["zone"]) or (set(A["nodes"]) & set(B["nodes"]) and d < 60)
+    if d < 26:
+        # neighbours (a jumper between two spades of one part): a small loop out and back
+        mid = add(lerp(ea, eb, .5), mul(norm(add(norm(A["e"]), norm(B["e"]))), 5))
+        return [pa, ea, mid, eb, pb]
+    if d < 112 and shared:
+        up = norm(add(add(norm(A["e"]), norm(B["e"])), [0, .6, 0]))
+        o = offsets(idx)
+        mid = add(add(lerp(ea, eb, .5), mul(up, min(16.0, 4 + d * .14))), mul(o, .5))
+        return [pa, ea, mid, eb, pb]
+    best = None
+    for na in A["nodes"]:
+        for nb in B["nodes"]:
+            path, cost = shortest(m, na, nb, lv)
+            if path is None:
+                continue
+            cost += dist(ea, m.nodes[na]) + dist(eb, m.nodes[nb])
+            if best is None or cost < best[0]:
+                best = (cost, path)
+    if best is None:
+        raise SystemExit(f"no route {ta} -> {tb}")
+    o = offsets(idx)
+    pts = [pa, ea]
+    for nd in best[1]:
+        q = add(m.nodes[nd], o)
+        if dist(q, pts[-1]) > 9:
+            pts.append(q)
+    if dist(eb, pts[-1]) < 6:
+        pts.pop()
+    pts += [eb, pb]
+    return pts
+
+
+def wires_for(m, jobs):
+    """jobs: (id, terminal a, terminal b, low voltage?, extra) -> {id: {p: [...]}} with each wire given its own
+    place in the bundles, mains first"""
+    out = {}
+    order = sorted(range(len(jobs)), key=lambda i: (jobs[i][3], i))
+    for k, i in enumerate(order):
+        wid, a, b, lv, extra = jobs[i]
+        for t in (a, b):
+            if t not in m.terms:
+                raise SystemExit(f"3D model: no place for terminal {t!r} (wire {wid}, {m.fam})")
+        o = {"p": [V(*p) for p in route(m, a, b, lv, k)], "a": a, "b": b}
+        o.update(extra)
+        out[wid] = o
+    return out
+
+
+def lib_of(m):
+    terms = {k: {"p": V(*t["p"]), "e": [round(x, 2) for x in norm(t["e"])], "part": t["part"], "l": t["l"]} for k, t in m.terms.items()}
+    return {"shell": m.shell, "parts": m.parts, "terms": terms, "areas": m.areas, "jsock": m.jsock, "jdir": [0, 0, 1]}
+
+
+def main():
+    import addons
+    import wiring_map as W
+    data = addons.expand(json.load(open(os.path.join(HERE, "wiring-data.json"))))
+    fd = json.load(open(os.path.join(HERE, "factory-data.json")))
+    out = {"v": 1, "lib": {}, "variants": {}, "fac": {}}
+    for key, v in data["variants"].items():
+        with contextlib.redirect_stdout(io.StringIO()):
+            svg, parts, ends, paths, tm = W.svg_variant(key, v)
+        sh = bool(v.get("shelly"))
+        lk = v["fam"] + ("-sh" if sh else "")
+        m = build(v["fam"], v["volts"], sh)
+        if lk not in out["lib"]:
+            out["lib"][lk] = lib_of(m)
+        runs = {r["id"]: r for r in v["runs"]}
+        jobs = []
+        for rid, a, b in tm.run_terms:
+            # the 2D path has to start on the same terminal, or the change player would draw the wire backwards in 3D
+            # and its end labels would swap
+            assert rid not in paths or dist(list(paths[rid][0]) + [0], list(tm.term[a][:2]) + [0]) < 1, f"{key} {rid}: the map's path doesn't start at {a}"
+            r = runs[rid]
+            lab = [(r.get("lab") or ["", ""])[0] or rid, (r.get("lab") or ["", ""])[1] or rid]
+            jobs.append((rid, a, b, r["sys"] in ("LV", "LVG"), {"lab": lab, "sys": r["sys"]}))
+        cab = {}
+        if v.get("cables"):
+            for cid, (nm, legs) in W.CABLES.items():
+                a, b = legs[0]
+                jobs.append((cid, a, b, True, {"lab": [cid, cid], "sys": "S", "cab": 1}))
+        T = wires_for(m, jobs)
+        # stock leads on a stock-wiring map: from each stock connector to the terminal it came off or stays on
+        sj = []
+        for fa, fb, moved in tm.links:
+            src = fa + "~" if fa + "~" in tm.term else fa
+            sj.append((fa, src, fb, False, {"moved": 1 if moved else 0, "to": tm.term[fb][3]}))
+        S = wires_for(m, sj)
+        # every part the 2D map draws has to exist in the model
+        for p in tm.parts:
+            if p[0] not in m.parts:
+                raise SystemExit(f"3D model: no part {p[0]!r} ({key})")
+        fv = fd["variants"].get(v.get("base", key))
+        fk = None
+        if fv:
+            hz = dict(fd["harness"][fv["harness"]], id=fv["harness"])
+            fk = fv["harness"] + ("-sh" if sh else "")
+            if fk not in out["fac"]:
+                si = v["path"] == "SI"
+                troutes = [(rid, pts) for rid, pts in paths.items()] + [("stock:" + fa, pts) for fa, fb, mv, pts in tm.routed_links] if si else []
+                with contextlib.redirect_stdout(io.StringIO()):
+                    fm, fruns, got = W.factory_map(key, v, hz, tm if si else None, troutes)
+                fj = []
+                for r, a, b in fruns:
+                    lab = [(r.get("lab") or ["", ""])[0] or r["id"], (r.get("lab") or ["", ""])[1] or r["id"]]
+                    fj.append((r["id"], a, b, False, {"lab": lab, "sys": r["sys"]}))
+                for p in fm.parts:
+                    if p[0] not in m.parts:
+                        raise SystemExit(f"3D model: no part {p[0]!r} (factory {fk})")
+                out["fac"][fk] = {"lib": lk, "wires": wires_for(m, fj)}
+        out["variants"][key] = {"lib": lk, "fac": fk, "wires": T, "stk": S}
+        print(key, len(T), "wires,", len(S), "stock leads", ("+ factory " + fk) if fk else "")
+    s = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    open(os.path.join(HERE, "wiring-3d.json"), "w").write(s)
+    print("wiring-3d.json", len(s) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()
