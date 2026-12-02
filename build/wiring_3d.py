@@ -2,8 +2,9 @@
 
 A simplified model of the inside of a Gaggia Classic, built here from plain shapes: the case, each part roughly where it
 sits in the real machine, and every terminal the wiring maps name. Positions come from the official docs' photos of an
-opened Classic and Classic Pro and of finished installs (stock wiring integration and Plug-and-Play/custom wiring), and
-from the official drawings' own views of each part. They are approximate and not to scale; the wiring itself is not
+opened Classic and Classic Pro and of finished installs (stock wiring integration and Plug-and-Play/custom wiring), from
+the official drawings' own views of each part, and for three things the official top views don't show plainly, from a
+builder's photo of an opened Classic E24 taken at an angle. They are approximate and not to scale; the wiring itself is not
 modelled here at all. Every wire is routed between the two terminals wiring_map.py resolves for it (the same data the
 2D map draws), so the 3D view can only show the connections the 2D map shows. Run `python3 wiring_3d.py` to rebuild
 wiring-3d.json; it fails if a terminal has no place in the model.
@@ -35,6 +36,19 @@ What is certain and what is this site's reading:
 - The stock 184 °C fuse: on the left part of the boiler's top, lying front to rear, as the photos show it.
 - The power socket: G on the left and L on the right, as the photo's stickers show; the N tab's place is not from a
   photo.
+- From the builder's E24 photo (December 2026), checked by a separate pass against the official photos:
+  the 3-way valve sits right behind the boiler, centre to a little left, with a nut on top of its stem and a clear
+  tube leaving from there to the left. The official photos show the same black block and nut there on the original
+  Classic and on a finished Plug-and-Play machine; on the Classic Pro photo there is only a dark shape under the
+  hoses, which is consistent. The Pro family's chassis earth is two small terminals on a steel face of the frame
+  right behind the boiler, right of centre, behind the steam pipe's loop: one earth lead plainly ends there and a
+  second runs to the same spot. Whether the two tabs sit one above the other can't be told from the photo; they are
+  drawn that way. The official photos don't clearly show this point. The power socket is on the upper part of the
+  rear wall, a little below the vents, with the pump below and in front of it; how much wall is below it can't be
+  told. The valve's three spades are drawn on top of it for clarity: no photo shows its connector side.
+- The pump. Pro family: lying left to right behind the boiler, outlet to the left. Original Classic: in the rear left
+  corner, standing up, with its brass outlet elbow pointing right, as the official photo of an opened Classic shows.
+  Where its two spades are is not from a photo on either machine.
 - Everything smaller (splices, loose connectors, the sockets on the PCB's face, where the loom runs) is placed for
   clarity, not from a source.
 """
@@ -191,27 +205,37 @@ def build(fam, volts, shelly=False):
         ],
         "vents": [[-20 + i * 14, 132, ZR + .6] for i in range(7)],
     }
-    # ----- power socket, on the rear wall (moved out into the enclosure with the Shelly)
+    # ----- power socket: on the upper part of the rear wall, a little below the vents, with the pump below it (moved
+    # out into the enclosure with the Shelly)
     sz = ZR + 9 if not shelly else ZR - 42
-    sx = -9.0
-    m.part("sock", "Power socket", [box((sx, 22, sz), (30, 24, 18), "black"),
-                                    spade((sx - 6, 30, sz + 17), Z), spade((sx + 6, 30, sz + 17), Z), spade((sx, 18, sz + 17), Z)],
-           lp=(sx, 40, sz + 6), short="Socket")
-    sn = ("RC",) if not shelly else ("EN",)
-    m.t("sock:G", (sx - 6, 30, sz + 17), Z, "sock", "G", sn)
-    m.t("sock:L", (sx + 6, 30, sz + 17), Z, "sock", "L", sn)
-    m.t("sock:N", (sx, 18, sz + 17), Z, "sock", "N", sn)
+    sx, sy = -9.0, 102.0
+    m.part("sock", "Power socket", [box((sx, sy, sz), (30, 24, 18), "black"),
+                                    spade((sx - 6, sy + 8, sz + 17), Z), spade((sx + 6, sy + 8, sz + 17), Z), spade((sx, sy - 4, sz + 17), Z)],
+           lp=(sx, sy + 18, sz + 6), short="Socket")
+    sn = ("RH", "RC") if not shelly else ("EN",)
+    m.t("sock:G", (sx - 6, sy + 8, sz + 17), Z, "sock", "G", sn, lead=8)
+    m.t("sock:L", (sx + 6, sy + 8, sz + 17), Z, "sock", "L", sn, lead=8)
+    m.t("sock:N", (sx, sy - 4, sz + 17), Z, "sock", "N", sn, lead=8)
     # ----- pump, with its 110 °C thermal fuse (the Classic's sits further left)
     px, py, pz = (-52, 46, -52) if gc else (-10, 55, -55)
-    pump = [box((px, py, pz), (40, 40, 44), "black"),
-            cyl((px - 26, py + 4, pz + 6), 9, 24, "black", a="x"),
-            cyl((px - 42, py + 4, pz + 6), 4, 10, "brass", a="x"),
-            cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
-            spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
-    m.part("pump", "Pump", pump, lp=(px, py + 26, pz), short="Pump")
+    if gc:
+        # standing up: outlet on top, its brass elbow pointing right (the official photo of an opened Classic)
+        pump = [box((px, py, pz), (40, 40, 44), "black"),
+                cyl((px - 6, py + 26, pz), 8, 12, "cream"),
+                cyl((px + 4, py + 31, pz), 4, 22, "brass", a="x"),
+                spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
+    else:
+        # lying left to right, outlet to the left
+        pump = [box((px, py, pz), (40, 40, 44), "black"),
+                cyl((px - 26, py + 4, pz + 6), 9, 24, "black", a="x"),
+                cyl((px - 42, py + 4, pz + 6), 4, 10, "brass", a="x"),
+                cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
+                spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
+    m.part("pump", "Pump", pump, lp=(px, py + (44 if gc else 26), pz), short="Pump")
     pn = ("PU",)
-    m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn, lead=8)
-    m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn, lead=8)
+    # (on the Pro family a lead to the valve can also leave by the pump's left side)
+    m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn if gc else ("PU", "PL"), lead=8)
+    m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn if gc else ("PU", "PL"), lead=8)
     # the fuse: taped to the coil; its two leads end in connectors beside the pump
     fx, fy, fz = px + 14, py - 6, pz + 26
     m.part("pfuse", "Pump's 110 °C fuse", [sph((px + 8, py + 6, pz + 23), 4.5, "blue"),
@@ -219,7 +243,7 @@ def build(fam, volts, shelly=False):
                                            tube([(px + 8, py + 6, pz + 23), (px + 14, py + 2, pz + 27), (fx + 5, fy, fz)], 1.1, "white")],
            of="pump", q=".fuse", lp=(px + 8, py + 16, pz + 23), short="110 °C fuse")
     for nm, dx in (("pf:in", -3), ("pf:out", 5), ("pf:1", -3), ("pf:2", 5), ("pf:tab", 1)):
-        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", pn, lead=7, own="pfuse")
+        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", ("PU", "VN"), lead=7, own="pfuse")
     # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
     bx, bz = 2.0, 45.0
     boiler = [cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
@@ -265,20 +289,29 @@ def build(fam, volts, shelly=False):
            lp=(stp[0], stp[1] + 22, stp[2]), short="Resettable fuse")
     m.t("rf:L", (stp[0], stp[1] + 9, stp[2] + 8), Y, "rf", "", ("BTB",), lead=8)
     m.t("rf:R", (stp[0], stp[1] + 9, stp[2] - 8), Y, "rf", "", ("BTB",), lead=8)
-    # ----- 3-way valve, on the floor at the front left of the boiler
-    vx, vz = -54.0, 71.0
+    # ----- 3-way valve: right behind the boiler, centre to a little left, low on the group; a nut on top of its
+    # stem, and a clear tube leaving from there to the left (see the notes at the top for what each photo shows). Its
+    # three spades are drawn on top for clarity: the real connector side can't be seen in any of the photos.
+    vx, vz = -14.0, -15.0
     m.part("sol", "3-way solenoid valve", [box((vx, 20, vz), (26, 28, 26), "black"), cyl((vx, 4, vz), 9, 8, "brass"),
+                                           cyl((vx, 37.5, vz), 4.5, 7, "steel"),
+                                           tube([(vx, 41, vz), (vx - 7, 47, vz + 2), (vx - 22, 45, vz + 5), (vx - 36, 36, vz + 9)], 2.4, "silicone"),
                                            spade((vx - 6, 42, vz - 5), Y), spade((vx + 6, 42, vz - 5), Y), spade((vx, 42, vz + 7), Y)],
            lp=(vx, 52, vz), short="3-way valve")
-    m.t("sol:L", (vx - 6, 42, vz - 5), Y, "sol", "L", ("FLo",), lead=8)
-    m.t("sol:R", (vx + 6, 42, vz - 5), Y, "sol", "R", ("FLo",), lead=8)
-    m.t("sol:gnd", (vx, 42, vz + 7), Y, "sol", "earth", ("FLo",), lead=8)
-    # ----- earth points: a spade on the chassis (left wall), and the cup warmer plate's tabs (the top cover, lifted off)
-    cx = -wall_x(-28) + 2
-    m.part("chassis", "Chassis ground", [box((cx, 40, -24), (3, 16, 22), "steel"), spade((cx + 9, 40, -28), X), spade((cx + 9, 40, -20), X)],
-           lp=(cx + 4, 54, -24), short="Chassis earth")
-    m.t("chassis", (cx + 9, 40, -28), X, "chassis", "", ("LW2", "LW3"), lead=8)
-    m.t("chassis:b", (cx + 9, 40, -20), X, "chassis", "", ("LW2", "LW3"), lead=8)
+    # (zones: short leads to the neutral splice and the chassis tabs join it directly; on the original Classic, whose
+    # pump sits right beside it, so do the pump's and the pump fuse's)
+    m.t("sol:L", (vx - 6, 42, vz - 5), Y, "sol", "L", ("VN", "BTB"), lead=8, zone="bt")
+    m.t("sol:R", (vx + 6, 42, vz - 5), Y, "sol", "R", ("VN", "BTB"), lead=8, zone="pu" if gc else "bt")
+    m.t("sol:gnd", (vx, 42, vz + 7), Y, "sol", "earth", ("VN", "BTB"), lead=8, zone="bt")
+    # ----- earth points. Pro family: two tabs on the frame right behind the boiler, right of centre (from the
+    # builder's E24 photo; drawn one above the other, which the photo can't confirm). The original Classic's drawings
+    # have no separate chassis point, so it gets none. And the cup warmer plate's tabs (the top cover, lifted off).
+    if not gc:
+        cgx, cgy, cgz = 18.0, 51.0, -17.0
+        m.part("chassis", "Chassis ground", [box((cgx, cgy, cgz), (16, 22, 2), "steel"), spade((cgx, cgy + 5, cgz + 9), Z), spade((cgx, cgy - 5, cgz + 9), Z)],
+               lp=(cgx, cgy + 18, cgz), short="Chassis earth")
+        m.t("chassis", (cgx, cgy + 5, cgz + 9), Z, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
+        m.t("chassis:b", (cgx, cgy - 5, cgz + 9), Z, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
     ux, uz = -84.0, 4.0
     m.part("cup", "Cup warmer ground", [box((ux, H + 1, uz), (22, 1.6, 16), "steel"), spade((ux - 6, H - 3, uz), NY), spade((ux + 6, H - 3, uz), NY)],
            lp=(ux, H + 10, uz), short="Cup warmer earth")
@@ -359,7 +392,7 @@ def build(fam, volts, shelly=False):
     # ----- pressure sensor, behind the boiler by the pump hose; its cable end
     sx2, sy2, sz2 = 36.0, 26.0, -12.0
     m.part("psens", "Pressure sensor", [cyl((sx2, sy2, sz2), 10, 30, "steel", a="x"), cyl((sx2 - 20, sy2, sz2), 6, 12, "brass", a="x"), cyl((sx2 + 19, sy2, sz2), 6, 8, "black", a="x")],
-           lp=(sx2, sy2 + 18, sz2), short="Pressure sensor")
+           lp=(sx2 + 14, sy2 + 18, sz2), short="Pressure sensor")
     for nm in ("ps:OUT", "ps:GND", "ps:5V"):
         m.t(nm, (sx2 + 23, sy2, sz2), X, "psens", "", ("PSN",), lead=8)
     # ----- screen, on the front under the lamps; its cable comes in round the right-hand side
@@ -379,7 +412,7 @@ def build(fam, volts, shelly=False):
             m.t(f"{pid}:lamp", (x, y, z + 11), Z, pid, "", ("LW1",), lead=6)
             m.t(f"{pid}:hx", (x, y, z - 11), NZ, pid, "", ("LW1",), lead=6)
         m.part("n1a", "N1a and P2b at the pump fuse", [box((fx + 5, fy + 14, fz + 2), (8, 16, 8), "white")], lp=(fx + 5, fy + 28, fz + 2), short="N1a")
-        m.t("n1a:hx", (fx + 5, fy + 22, fz + 2), Y, "n1a", "", ("PU",), lead=6)
+        m.t("n1a:hx", (fx + 5, fy + 22, fz + 2), Y, "n1a", "", ("RH", "PU"), lead=6)
         m.t("n1a:fuse", (fx + 5, fy + 6, fz + 2), NY, "n1a", "", ("PU",), lead=5)
         s6 = (-wall_x(64) + 20, 96, 64)
         m.part("s6", "BN2 S6 Shelly output splice", [cyl(s6, 3, 16, "blue", a="z")], lp=(s6[0], s6[1] + 10, s6[2]), short="S6 splice")
@@ -387,10 +420,10 @@ def build(fam, volts, shelly=False):
         m.t("s6:out", (s6[0], s6[1], s6[2] - 8), NZ, "s6", "", ("LW1",), lead=6)
     # ----- the Shelly, outside the rear wall in its enclosure, with the socket
     ez = ZR - 26
-    m.part("encl", "Shelly enclosure", [box((sx, 30, ez), (76, 64, 50), "glassbox")], lp=(sx, 70, ez), short="Shelly enclosure")
-    m.part("shelly", "Shelly smart relay", [box((sx, 44, ez + 4), (42, 18, 36), "blue")], lp=(sx, 60, ez + 4), short="Shelly")
+    m.part("encl", "Shelly enclosure", [box((sx, sy + 8, ez), (76, 64, 50), "glassbox")], lp=(sx, sy + 48, ez), short="Shelly enclosure")
+    m.part("shelly", "Shelly smart relay", [box((sx, sy + 22, ez + 4), (42, 18, 36), "blue")], lp=(sx, sy + 38, ez + 4), short="Shelly")
     for i, nm in enumerate(("O", "SW", "L", "N")):
-        m.t(f"sh:{nm}", (sx - 15 + i * 10, 44, ez + 23), Z, "shelly", nm, ("EN",), lead=5)
+        m.t(f"sh:{nm}", (sx - 15 + i * 10, sy + 22, ez + 23), Z, "shelly", nm, ("EN",), lead=5)
     # ----- factory crimp splices (Pro family), in the loom
     for jid, p, ax in (("J0", (-wall_x(-30) + 14, 66, -34), "z"), ("J1", (-wall_x(60) + 12, 84, 62), "z"), ("J2", (-wall_x(44) + 12, 72, 40), "z"),
                        ("J3", (bx - 46, 96, bz - 14), "z"), ("J4", (bx - 52, 84, bz + 14), "z"), ("J5", (bx - 14, 104, bz - 34), "x"), ("J6", (bx, 102, bz + 22), "x")):
@@ -419,12 +452,14 @@ def build(fam, volts, shelly=False):
     n = m.node
     n("FL", (-58, 100, 70)); n("FC", (0, 106, 70)); n("FR", (58, 100, 70))
     n("LW1", (-wall_x(52) + 14, 72, 52)); n("LW2", (-96, 62, 0)); n("LW3", (-97, 62, -56))
-    n("RL", (-72, 74, -80)); n("RH", (0, 104, -88)); n("RC", (4, 48, -84)); n("RR", (58, 62, -78))
+    n("RL", (-72, 74, -80)); n("RH", (0, 104, -78)); n("RC", (4, 48, -84)); n("RR", (58, 62, -78))
     n("RW1", (96, 60, -50)); n("RW2", (96, 62, 4)); n("RW3", (wall_x(54) - 12, 102, 54))
     n("BTL", (bx - 50, 98, bz)); n("BTB", (bx + 4, 106, bz - 50))
     n("PU", (px - 14, 22, pz - 30) if not gc else (px + 4, 14, pz - 32))
-    n("FLo", (-wall_x(56) + 12, 44, 54)); n("PSN", (66, 42, -14))
-    n("EN", (-9, 30, ZR - 2))
+    n("PSN", (66, 42, -14))
+    # by the valve, behind the boiler; and low beside the pump, on the side nearer the valve
+    n("VN", (vx - 24, 52, vz - 8))
+    n("EN", (sx, sy + 8, ZR - 2))
     e = m.edge
     e("FL", "FC"); e("FC", "FR")
     e("FL", "LW1", "L"); e("LW1", "LW2", "L"); e("LW2", "LW3", "L"); e("LW3", "RL", "L")
@@ -432,16 +467,18 @@ def build(fam, volts, shelly=False):
     e("RR", "RW1", "R"); e("RW1", "RW2", "R"); e("RW2", "RW3", "R"); e("RW3", "FR", "R")
     e("LW1", "BTL", "L"); e("LW2", "BTL", "L"); e("BTL", "BTB"); e("BTL", "FC"); e("BTB", "RH"); e("BTB", "FC")
     e("PU", "RC"); e("PU", "LW3", "L"); e("PU", "RL")
-    e("FLo", "LW1", "L"); e("FLo", "LW2", "L")
+    e("VN", "LW2", "L"); e("VN", "BTB")
+    if not gc:
+        n("PL", (px - 34, 24, pz + 10)); e("PL", "VN")
     e("PSN", "RW1", "R"); e("PSN", "RW2", "R"); e("BTB", "PSN")
-    e("EN", "RC")
+    e("EN", "RH")
     # ----- camera spots
     m.areas = {
         "whole": {"n": "Whole machine", "c": V(0, 58, 4), "r": 152, "dir": V(-.55, .62, .78)},
         "front": {"n": "Switches", "c": V(0, 98, 78), "r": 105, "dir": V(-.25, .75, -.62)},
         "boiler": {"n": "Boiler", "c": V(bx, 78, bz - 6), "r": 100, "dir": V(-.3, .9, .35)},
         "rear": {"n": "SSR and PCB", "c": V(0, 90, -94), "r": 110, "dir": V(-.1, .45, .9)},
-        "pump": {"n": "Pump and socket", "c": V((px + 6) / 2, 40, -68), "r": 100, "dir": V(-.5, .45, .75)},
+        "pump": {"n": "Pump and socket", "c": V((px + 6) / 2, 62, -66), "r": 104, "dir": V(-.5, .45, .75)},
     }
     return m
 
