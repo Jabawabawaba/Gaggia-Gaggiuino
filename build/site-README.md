@@ -37,6 +37,8 @@ Every page is a single self-contained HTML file. Ticks, readings and prices are 
 
 **Shelly smart relay (optional, unofficial).** Under Extras in Your Gaggia you can add a Shelly 1PM, a Wi-Fi relay that switches the machine on and off from a phone or a schedule, with the power switch as its input. It's drawn for Pro-family machines on Plug-and-Play wiring, adapted from fusio's build on the Gaggiuino Discord. Its wires, map, checks, runbook steps, part guide, parts and questions show only once you add it. Nothing about it is in the official docs.
 
+**Light or dark.** The pages follow your device's light or dark setting. To pick one yourself, use Display in the top bar (on a phone, open Pages first): Auto, Light or Dark. The choice is saved in your browser.
+
 **Printing.** The runbook prints every phase as one checklist with your settings and blank lines for notes. The power-on checks print with a reading blank and pass or fail boxes on every item, or with your recorded readings if you've entered them. The cut list prints as a shopping and cutting sheet. Use your browser's print command on the published site.
 
 ## Safety

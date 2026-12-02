@@ -63,6 +63,15 @@ window.W3D = (function () {
     ctl.enableDamping = !RM; ctl.dampingFactor = .12; ctl.rotateSpeed = .8; ctl.zoomSpeed = .9; ctl.panSpeed = .9;
     ctl.minDistance = 40; ctl.maxDistance = 1500; ctl.enableZoom = false; ctl.screenSpacePanning = true; ctl.zoomToCursor = true;
     ctl.addEventListener('change', function () { dirty = true; kick(); });
+    /* three.js r170 hands a pinch's middle to its zoom-to-the-pointer code in page coordinates, where that code
+       wants the window's. On a page scrolled down to the map, a pinch then slid the model up or down instead of
+       zooming. Put right here; if a later three.js names these differently, a pinch zooms about the middle instead. */
+    (function () {
+      var uz = ctl._updateZoomParameters, md = ctl._handleTouchMoveDolly, pinch = false;
+      if (typeof uz !== 'function' || typeof md !== 'function') { canvas.addEventListener('pointerdown', function (e) { ctl.zoomToCursor = e.pointerType === 'mouse'; }, true); return; }
+      ctl._handleTouchMoveDolly = function (ev) { pinch = true; try { md.call(ctl, ev); } finally { pinch = false; } };
+      ctl._updateZoomParameters = function (x, y) { if (pinch) { x -= window.pageXOffset || 0; y -= window.pageYOffset || 0; } uz.call(ctl, x, y); };
+    })();
 
     var theme = { ink: new T.Color(0x1b1d20), accent: new T.Color(0xc2412f), surface: new T.Color(0xffffff), muted: new T.Color(0x70757c), dark: false };
     var G = { shell: new T.Group(), parts: new T.Group(), wires: new T.Group(), fx: new T.Group(), pick: new T.Group() };
@@ -171,13 +180,26 @@ window.W3D = (function () {
       var x = clamp(f, 0, 1) * o.N, i = Math.min(o.N - 1, Math.floor(x)), t = x - i;
       return (out || new T.Vector3()).copy(o.sm[i]).lerp(o.sm[i + 1], t);
     }
+    /* a halo is a sheath round the wire of which only the far, inner side is drawn: a band of light either side of
+       the wire that never veils the wire itself. On a dark page it adds light rather than covering. */
     function halo(o, color, opacity) {
       if (!o.halo) {
-        o.halo = new T.Mesh(new T.TubeGeometry(o.curve, o.segs, o.rad * 3.2, 8, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }));
+        o.halo = new T.Mesh(new T.TubeGeometry(o.curve, o.segs, o.rad * 3.6, 8, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false, side: T.BackSide }));
         o.halo.renderOrder = 2; G.fx.add(o.halo);
       }
       o.halo.visible = opacity > .01;
+      o.halo.material.blending = theme.dark ? T.AdditiveBlending : T.NormalBlending;
       o.halo.material.color.copy(color); o.halo.material.opacity = opacity;
+    }
+    /* a picked wire is drawn again, thicker and in its flat, unshaded color, over everything that is dimmed, so it
+       reads at a glance on a small screen and on a dark page */
+    var BOLD = 1.9;
+    function bold(o, color) {
+      if (!o.bold) {
+        o.bold = new T.Mesh(new T.TubeGeometry(o.curve, o.segs, o.rad * BOLD, 8, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
+        o.bold.renderOrder = 6; G.fx.add(o.bold);
+      }
+      o.bold.visible = true; o.bold.material.color.copy(color);
     }
     function setRange(mesh, o, a, b, rs) {
       var per = (rs || o.RS) * 6, s0 = Math.floor(clamp(a, 0, 1) * o.segs), s1 = Math.ceil(clamp(b, 0, 1) * o.segs);
@@ -235,10 +257,23 @@ window.W3D = (function () {
           x = clamp(x, hw, W - hw); y = clamp(y, hh, H - hh);
           /* the same end label twice, a little apart (three legs at one splice): one does */
           if (o.kind === 'end') for (j = 0; j < endsAt.length && ok; j++) if (endsAt[j][2] === o.text && Math.abs(endsAt[j][0] - x) < 60 && Math.abs(endsAt[j][1] - y) < 60) ok = false;
-          for (j = 0; j < placed.length && ok; j++) { var b = placed[j]; if (x - hw < b[2] && x + hw > b[0] && y - hh < b[3] && y + hh > b[1]) ok = false; }
+          /* with only some wires lit, a name that would cover another steps one line up or down before it is left
+             out, and keeps a short line back to its own spot, so it can't be read as naming its neighbor; a wire's
+             end label stays where its end is. With everything lit there are too many names for that: one gives way. */
+          if (ok) {
+            var tries = !pert || o.kind === 'end' || o.kind === 'new' ? 1 : 3, step = o.h + 4, t, y0 = y;
+            for (t = 0; t < tries; t++) {
+              y = clamp(y0 + [0, -step, step][t], hh, H - hh);
+              for (j = 0; j < placed.length; j++) { var b = placed[j]; if (x - hw < b[2] && x + hw > b[0] && y - hh < b[3] && y + hh > b[1]) break; }
+              if (j === placed.length) break;
+            }
+            ok = t < tries;
+          }
           if (ok) {
             o.rect = [x - hw, y - hh, x + hw, y + hh]; placed.push(o.rect); if (o.kind === 'end') endsAt.push([x, y, o.text]);
             o.el.style.transform = 'translate(' + (x - o.w / 2).toFixed(1) + 'px,' + (y - o.h / 2).toFixed(1) + 'px)';
+            var ld = Math.round(Math.abs(y - y0) - o.h / 2), lk = ld > 1 ? (y < y0 ? 'd' : 'u') + ld : '';
+            if (lk !== (o.lead || '')) { o.lead = lk; if (lk) { o.el.setAttribute('data-lead', lk.charAt(0)); o.el.style.setProperty('--lead', ld + 'px'); } else o.el.removeAttribute('data-lead'); }
             if (!o.shown) { o.el.style.display = ''; o.shown = true; }
           }
         }
@@ -351,30 +386,45 @@ window.W3D = (function () {
     /* ----- the state the mirror read ----- */
     function apply(st) {
       state = st; if (!lib) return;
-      var inst = !!st.instant, seen = {}, k, termLab = {};
+      var inst = !!st.instant, seen = {}, k, termLab = {}, nlit = 0;
+      /* with only some wires lit (a pick, a layer, what stays, a flow state), the names that show are theirs: the
+         parts and sockets those wires land on, and those terminals */
+      pert = st.dim ? { parts: {}, terms: {}, js: {} } : null;
       for (k in st.wires) {
         var s = st.wires[k], o = WR[k]; if (!o) continue; seen[k] = 1;
+        var lit = s.lit && s.op > .3, up = s.sel && lit && !!s.col;
         o.st = s; o.opT = s.op;
         if (inst) o.op = s.op;
-        if (s.col) { o.mat.color.copy(s.col); o.mat.emissive.copy(s.col); o.mat.emissiveIntensity = theme.dark ? .34 : .2; }
+        if (s.col) { o.mat.color.copy(s.col); o.mat.emissive.copy(s.col); o.mat.emissiveIntensity = st.dim && lit ? .7 : theme.dark ? .34 : .2; }
         if (s.range) { o.range = s.range; setRange(o.mesh, o, s.range[0], s.range[1]); } else if (o.range) { o.range = null; o.mesh.geometry.setDrawRange(0, Infinity); }
-        if (s.halo) { halo(o, s.halo, s.haloOp == null ? .3 : s.haloOp); if (s.range) setRange(o.halo, o, s.range[0], s.range[1], 8); else o.halo.geometry.setDrawRange(0, Infinity); }
+        /* a picked wire's halo is the accent color, bright on either theme; the others are the drawing's own */
+        var hc = up ? theme.accent : s.halo, ho = up ? (theme.dark ? .6 : .36) : (s.haloOp == null ? .3 : s.haloOp);
+        if (hc && s.op > .01) { halo(o, hc, ho); if (s.range) setRange(o.halo, o, s.range[0], s.range[1], 8); else o.halo.geometry.setDrawRange(0, Infinity); }
         else if (o.halo) o.halo.visible = false;
+        if (up) { bold(o, s.col); if (s.range) setRange(o.bold, o, s.range[0], s.range[1], 8); else o.bold.geometry.setDrawRange(0, Infinity); }
+        else if (o.bold) o.bold.visible = false;
         if (o.tag) { o.tag.pri = s.sel ? 1 : s.lit ? 3 : 5; o.tag.el.classList.toggle('sel', !!s.sel); o.tag.el.style.borderColor = s.css || ''; }
         if (o.e0) endLabels(o, s, termLab);
+        if (pert && lit) { nlit++; mine(o.w.a); mine(o.w.b); }
       }
-      for (k in WR) if (!seen[k]) { var x = WR[k]; x.opT = 0; x.st = null; if (inst) x.op = 0; if (x.halo) x.halo.visible = false; if (x.tag) x.tag.on = false; if (x.e0) { x.e0.on = false; x.e1.on = false; } }
+      few = nlit <= 8;
+      for (k in WR) if (!seen[k]) { var x = WR[k]; x.opT = 0; x.st = null; if (inst) x.op = 0; if (x.halo) x.halo.visible = false; if (x.bold) x.bold.visible = false; if (x.tag) x.tag.on = false; if (x.e0) { x.e0.on = false; x.e1.on = false; } }
       for (k in P) {
         var po = P[k], ps = st.parts[k], ctx = !ps && po.d.ctx;
         po.opT = ps ? ps.op : ctx ? .22 : 0; if (inst) po.op = po.opT;
         po.sel = !!(ps && ps.sel); po.markT = ps ? ps.mark : null; po.live = !!ps;
-        if (po.lab) { po.lab.on = !!ps && ps.op > .25; po.lab.pri = po.sel || (ps && ps.mark) ? 2 : 4; po.lab.el.classList.toggle('dim', !!ps && ps.op < .6); po.lab.el.classList.toggle('sel', po.sel); }
+        var own = !pert || !!pert.parts[k] || po.sel || !!(ps && ps.mark);
+        /* a part the pick has nothing to do with is fainter here than on the drawing, where it is only an outline */
+        po.kf = !own && ps && ps.op < .6 ? .55 : 1;
+        if (po.lab) { po.lab.on = !!ps && ps.op > .25 && own; po.lab.pri = po.sel || (ps && ps.mark) ? 2 : 4; po.lab.el.classList.toggle('dim', !!ps && ps.op < .6); po.lab.el.classList.toggle('sel', po.sel); }
         po.badge.on = !!(ps && ps.badge);
       }
-      for (k in JS) { var jo = JS[k], on = st.jsel === k; jo.lab.on = !!(st.jset && st.jset.indexOf(k) >= 0) && !!P.pcb && P.pcb.opT > .5; jo.lab.el.classList.toggle('sel', on); jo.lab.pri = on ? 0 : 3; }
+      for (k in JS) { var jo = JS[k], on = st.jsel === k; jo.lab.on = !!(st.jset && st.jset.indexOf(k) >= 0) && !!P.pcb && P.pcb.opT > .5 && (!pert || on || !!pert.js[k]); jo.lab.el.classList.toggle('sel', on); jo.lab.pri = on ? 0 : 3; }
       pins();
       dirty = true; kick();
     }
+    var pert = null, few = false;
+    function mine(tn) { var t = lib.terms[tn]; if (!t) return; pert.terms[tn] = 1; pert.parts[t.part] = 1; if (t.o) pert.parts[t.o] = 1; if (t.part === 'pcb') pert.js[tn.split(':')[0]] = 1; }
     /* a lit wire's two end labels. Two plugs on one terminal (a piggyback) share a label: "N1f + X1c" */
     function endLabels(o, s, termLab) {
       [[o.e0, o.w.a, 0], [o.e1, o.w.b, 1]].forEach(function (x) {
@@ -386,11 +436,15 @@ window.W3D = (function () {
       });
     }
     /* what shows at this zoom: wire tags once you are in closer than the whole machine (or always, when only some
-       wires are lit), terminal names closer still (or for the part that is picked) */
+       wires are lit), terminal names closer still (or for the part that is picked). With only some wires lit, the
+       terminal names are the ones those wires land on, at any zoom when the wires are few. */
     function zlevel() { var d = cam.position.distanceTo(ctl.target); return d < 410 ? 2 : d < 520 ? 1 : 0; }
     function pins() {
       var z = zlevel(), k; closeWas = z;
-      for (var i = 0; i < L.length; i++) { var o = L[i]; if (o.kind !== 'pin') continue; var po = P[o.part]; o.on = labelsOn && !!po && !!po.live && po.opT > .5 && (po.sel || z === 2); }
+      for (var i = 0; i < L.length; i++) {
+        var o = L[i]; if (o.kind !== 'pin') continue; var po = P[o.part];
+        o.on = labelsOn && !!po && !!po.live && po.opT > .5 && (po.sel || (pert ? !!pert.terms[o.term] && (few || z === 2) : z === 2));
+      }
       for (k in WR) { var w = WR[k], s = w.st; if (w.tag) w.tag.on = labelsOn && !!s && s.tag > .35 && s.op > .35 && (z > 0 || !!(state && state.dim)); }
     }
 
@@ -418,11 +472,12 @@ window.W3D = (function () {
         var vis = o.op > .012; o.mesh.visible = vis;
         if (vis) { var tr = o.op < .985; if (o.mat.transparent !== tr) { o.mat.transparent = tr; o.mat.depthWrite = !tr; o.mat.needsUpdate = true; } o.mat.opacity = o.op; }
         if (o.halo && o.halo.visible && !vis) o.halo.visible = false;
+        if (o.bold && o.bold.visible) { if (!vis) o.bold.visible = false; else o.bold.material.opacity = Math.min(1, o.op * 1.4); }
       }
       for (k in P) {
         o = P[k]; if (o.op !== o.opT) { o.op += (o.opT - o.op) * kf; if (Math.abs(o.op - o.opT) < .01) o.op = o.opT; }
         var pv = o.op > .012; o.g.visible = pv;
-        if (pv) for (var mi = 0; mi < o.mats.length; mi++) { var m = o.mats[mi], ob = o.op * m.userData.base, tr2 = ob < .985; if (m.transparent !== tr2) { m.transparent = tr2; m.depthWrite = !tr2; m.needsUpdate = true; } m.opacity = ob; }
+        if (pv) for (var mi = 0; mi < o.mats.length; mi++) { var m = o.mats[mi], ob = o.op * m.userData.base * (o.kf || 1), tr2 = ob < .985; if (m.transparent !== tr2) { m.transparent = tr2; m.depthWrite = !tr2; m.needsUpdate = true; } m.opacity = ob; }
         var mk = pv && o.live ? (o.sel ? 'sel' : o.markT === 'stay' ? null : o.markT) : null;
         if (mk !== o.mark) {
           o.mark = mk;
@@ -435,7 +490,7 @@ window.W3D = (function () {
       if (state) {
         for (k in state.wires) {
           var s = state.wires[k]; o = WR[k]; if (!o || !s.flow || o.op < .3) continue;
-          var gap = 15, big = s.flow === 2, sp = RM ? 0 : (big ? 21 : s.flow === 3 ? 13.5 : 9.5) * (s.rev ? -1 : 1), r = o.rad * (big ? 1.6 : 1.2);
+          var gap = 15, big = s.flow === 2, sp = RM ? 0 : (big ? 21 : s.flow === 3 ? 13.5 : 9.5) * (s.rev ? -1 : 1), r = o.rad * (big ? 1.6 : 1.2) * (o.bold && o.bold.visible ? BOLD : 1);
           var off = ((tt * sp) % gap + gap) % gap, a0 = s.range ? s.range[0] * o.len : 0, a1 = s.range ? s.range[1] * o.len : o.len;
           for (var dd = off; dd < o.len && nb < BEADS; dd += gap) { if (dd < a0 || dd > a1) continue; at(o, dd / o.len, V); SC.set(r, r, r); M4.compose(V, Q, SC); beads.setMatrixAt(nb++, M4); }
         }

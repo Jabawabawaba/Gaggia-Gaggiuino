@@ -137,10 +137,10 @@ class Model:
             d["s"] = short
         self.parts[pid] = d
 
-    def t(self, name, p, e, part, label="", nodes=(), lead=11.0, zone=None):
+    def t(self, name, p, e, part, label="", nodes=(), lead=11.0, zone=None, own=None):
         if zone is None:
             zone = ZONE.get(part, ZONE.get(part.split(":")[0], ""))
-        self.terms[name] = {"p": list(map(float, p)), "e": e, "part": part, "l": label, "nodes": list(nodes), "lead": lead, "zone": zone}
+        self.terms[name] = {"p": list(map(float, p)), "e": e, "part": part, "l": label, "nodes": list(nodes), "lead": lead, "zone": zone, "own": own}
 
     def node(self, name, p):
         self.nodes[name] = list(map(float, p))
@@ -219,7 +219,7 @@ def build(fam, volts, shelly=False):
                                            tube([(px + 8, py + 6, pz + 23), (px + 14, py + 2, pz + 27), (fx + 5, fy, fz)], 1.1, "white")],
            of="pump", q=".fuse", lp=(px + 8, py + 16, pz + 23), short="110 °C fuse")
     for nm, dx in (("pf:in", -3), ("pf:out", 5), ("pf:1", -3), ("pf:2", 5), ("pf:tab", 1)):
-        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", pn, lead=7)
+        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", pn, lead=7, own="pfuse")
     # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
     bx, bz = 2.0, 45.0
     boiler = [cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
@@ -241,8 +241,8 @@ def build(fam, volts, shelly=False):
     fzx = bx - 12
     m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z"), box((fzx, 84, bz + 2), (12, 2, 10), "steel")],
            of="boiler", q=".fuse", lp=(fzx, 94, bz + 2), short="184 °C fuse")
-    m.t("b:fuseL", (fzx, 82, bz + 14), Z, "boiler", "", ("BTL",), lead=8)
-    m.t("b:fuseR", (fzx, 82, bz - 10), NZ, "boiler", "", ("BTB", "BTL"), lead=8)
+    m.t("b:fuseL", (fzx, 82, bz + 14), Z, "boiler", "", ("BTL",), lead=8, own="bfuse")
+    m.t("b:fuseR", (fzx, 82, bz - 10), NZ, "boiler", "", ("BTB", "BTL"), lead=8, own="bfuse")
     # thermostat holes: brew on the boiler's left side, under the earth lug; steam on its top at the rear
     btp = (bx - 40, 40, bz)
     stp = (bx + 6, 80, bz - 30)
@@ -541,7 +541,8 @@ def wires_for(m, jobs):
 
 
 def lib_of(m):
-    terms = {k: {"p": V(*t["p"]), "e": [round(x, 2) for x in norm(t["e"])], "part": t["part"], "l": t["l"]} for k, t in m.terms.items()}
+    terms = {k: dict({"p": V(*t["p"]), "e": [round(x, 2) for x in norm(t["e"])], "part": t["part"], "l": t["l"]}, **({"o": t["own"]} if t.get("own") else {}))
+             for k, t in m.terms.items()}
     return {"shell": m.shell, "parts": m.parts, "terms": terms, "areas": m.areas, "jsock": m.jsock, "jdir": [0, 0, 1]}
 
 
