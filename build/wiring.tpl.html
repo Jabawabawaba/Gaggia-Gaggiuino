@@ -9,6 +9,7 @@
 %%INCLUDE:wiring-switch.css%%
 %%INCLUDE:wiring-map.css%%
 %%INCLUDE:change-player.css%%
+%%INCLUDE:wiring-3d.css%%
 %%INCLUDE:runbook-figs.css%%
 .offimg{margin-top:12px}
 .offimg .rph{margin:0}
@@ -76,7 +77,7 @@ ul.moves{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15.5px}
   <div class="off" id="off"></div>
 
   <section class="mapsec" id="mapsec" aria-labelledby="h-map" hidden>
-    <div class="sec-h"><h2 id="h-map">Where every wire goes</h2><span class="sum">tap a wire, a part or a J socket</span></div>
+    <div class="sec-h"><h2 id="h-map">Where every wire goes</h2><span class="sum">tap a wire, a part or a J socket, in 2D or 3D</span></div>
     <div class="mview" id="mview" hidden>
       <div class="mseg2" role="group" aria-label="Which wiring the map shows"><button type="button" data-mview="mine" aria-pressed="true">Your wiring</button><button type="button" data-mview="box" aria-pressed="false">Out of the box</button></div>
       <button type="button" class="mplay" id="m-play" hidden><span class="mplay-i" aria-hidden="true"></span>Show the change</button>
@@ -102,11 +103,15 @@ ul.moves{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15.5px}
         <button type="button" class="mbtn" id="cmp-play">Play this change</button>
         <span class="mcmp-nav"><button type="button" class="mbtn" id="cmp-prev" aria-label="Compare the previous factory wire">‹</button><span id="cmp-id" aria-live="polite"></span><button type="button" class="mbtn" id="cmp-next" aria-label="Compare the next factory wire">›</button></span>
         <button type="button" class="mbtn" id="cmp-close">Back to Out of the box</button>
-      </div><p class="ma-cap" id="ma-cap" aria-live="polite" hidden></p><div class="mseg2 mzoom" id="mzoom" role="group" aria-label="Map size"><button type="button" data-mzoom="close" aria-pressed="true">Close up</button><button type="button" data-mzoom="whole" aria-pressed="false">Whole map</button></div><div class="mstage"><div class="mscroll" id="mscroll"></div></div>
+      </div><p class="ma-cap" id="ma-cap" aria-live="polite" hidden></p>
+      <div class="mdim" id="mdim"><div class="mseg2" role="group" aria-label="Flat drawing or 3D model"><button type="button" data-m3d="0" aria-pressed="true">2D drawing</button><button type="button" data-m3d="1" aria-pressed="false">3D model</button></div><div class="mseg2 mzoom" id="mzoom" role="group" aria-label="Map size"><button type="button" data-mzoom="close" aria-pressed="true">Close up</button><button type="button" data-mzoom="whole" aria-pressed="false">Whole map</button></div><span class="m3note" id="m3note" role="status"></span></div>
+      <div class="mstage"><div class="mscroll" id="mscroll"></div><div class="m3d" id="m3d" hidden></div></div>
 %%INCLUDE:change-player.html%%
       <p class="mhint phone" id="mhint">Close up is wider than your screen: scroll it sideways, or pinch to zoom.</p>
+      <p class="m3hint" id="m3hint" hidden>Drag to turn the model. Drag with two fingers, or with the right mouse button, to move it. Pinch or scroll to zoom (with a mouse, click the model first). Tap a wire, a part or a J socket, the same as on the drawing; every button above works on the model too. With a keyboard, the arrow keys turn it and + and − zoom.</p>
       <div class="mlegend" id="mlegend" aria-label="Legend"></div>
       <figcaption class="fine" id="mfigcap" style="margin-top:8px">Redrawn from the official schematic, with each part where that drawing puts it, so you can hold the two side by side. Switches are seen from the back, as on the drawing. Each wire's tag is its ID; on the Plug-and-Play maps that's its two end labels. Thick lines carry mains, thin ones low voltage. Where two runs meet at one terminal, they share its connector. The map is a guide to follow; the official drawing is the reference.<span id="mcapsi" hidden> A stock-wiring map draws only the stock leads this install touches; every other stock wire stays as it is.</span></figcaption>
+      <p class="fine m3cap" id="m3cap" hidden>The 3D model is a simplified picture of the inside of the machine with the top cover off: plain shapes, placed roughly where each part sits, not to scale. Each wire joins the same two terminals as on the 2D drawing, routed tidily between them; the wires in your machine take their own paths, and where the loom runs is this site's choice. Wires keep the colors they have on the 2D drawing; the model draws every one solid, thick for mains and thinner for low voltage. A part that is in the machine but not on this drawing shows faintly, for bearings. Where the big parts sit, which way the SSR is turned on each machine, and which switch spade is which come from the official docs' photos of an opened machine and of finished installs, and from the official drawings. Which boiler pin is which (TL, TR, BL, BR on the drawing; H1 to H4 on the stickers in the official photos) is this site's reading of the drawings against those photos: the wire colors in the photos agree on which pins are the front pair and which the rear, and left and right come from where the earth lug and the thermostats sit. The sockets on the PCB's face and the inlet's N tab are placed for clarity, not from a photo. Your SSR may be mounted another way round: go by the markings on the part itself (on the SSR, + and − for the two thin control wires and the load pair for the mains leads; on the inlet, L and N), never by where a screw sits in the model.<span id="m3capsi" hidden> The stock connectors this install parks are drawn hanging free. They are still part of the mains wiring, and most are live while the machine is on: keep each one insulated and tied back, as its step says.</span><span id="m3capl4" hidden> L4b is drawn loose, as the official drawing leaves it. It's live whenever the power switch is on: keep its insulated spade on and tie it back.</span> Use the model to find your way around; for what connects to what, the 2D drawing and the official schematic are the reference. It shows where things are, not what is live: unplug the machine before you open it or touch a wire.</p>
     </figure>
     <div class="mdetail empty" id="mdetail" aria-live="polite"></div>
   </section>

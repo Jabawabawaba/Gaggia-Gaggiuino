@@ -2,7 +2,8 @@
      WM holds one drawing per schematic (built by wiring_map.py): the SVG, its parts and which parts each run joins.
      Tap a wire or its tag for that run, a part for everything that lands on it; the layer chips, the stepper and the
      wire-color switch work on whatever is showing. Out of the box swaps in the factory harness on the same layout
-     (WM[key].fac, from factory-data.json), and Show the change plays it turning into the schematic's own wiring. */
+     (WM[key].fac, from factory-data.json), and Show the change plays it turning into the schematic's own wiring.
+     3D model shows the same map, in every one of those states, on a model of the machine (see d3Set below). */
   var WM=%%WIRING_MAPS%%;
   var MAP=(function(){
     var LAYERS=[['all','All',null],['line','Line and heater','var(--w-l)'],['N','Neutral','var(--w-n)'],['E','Earth','var(--w-e)'],['lv','Low voltage','var(--w-lv)'],['lmp','Lamp leads','var(--w-lmp)'],['opt','Optional','var(--w-opt)']];
@@ -212,8 +213,45 @@
     var whole=false;
     function zoomUI(){var sc=el('mscroll');sc.classList.toggle('whole',whole);if(whole)sc.scrollLeft=0;el('mhint').hidden=whole;
       Array.prototype.forEach.call(document.querySelectorAll('[data-mzoom]'),function(b){b.setAttribute('aria-pressed',String((b.getAttribute('data-mzoom')==='whole')===whole))})}
-    try{var sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv)wcol=!!sv.wcol}catch(e){}
-    function persist(){try{localStorage.setItem(PK,JSON.stringify({wcol:wcol}))}catch(e){}}
+    /* ---------- 3D ----------
+       The same map on a simplified model of the machine. wiring-3d.js, the three.js bundle and the model itself
+       (wiring_3d.py) are fetched the first time 3D is picked. The drawing stays in the page, out of sight; the model
+       mirrors whatever it shows and hands a tap back to it as a click, so every control here works the same in both. */
+    var d3=false,D3=null,d3busy=false,D3V='%%V3D%%';
+    try{var sv=JSON.parse(localStorage.getItem(PK)||'null');if(sv){wcol=!!sv.wcol;d3=!!sv.d3}}catch(e){}
+    function persist(){try{localStorage.setItem(PK,JSON.stringify({wcol:wcol,d3:d3}))}catch(e){}}
+    function d3Msg(t){var h=el('m3d'),m=h.querySelector('.m3-msg');if(!t){if(m)m.remove();return}if(!m){m=document.createElement('p');m.className='m3-msg';h.appendChild(m)}m.textContent=t}
+    function d3UI(){
+      var on=d3&&(!!D3||d3busy);
+      document.querySelector('.mstage').classList.toggle('is3d',on);el('mapsec').classList.toggle('is3d',on);
+      el('m3d').hidden=!on;el('mscroll').inert=on;el('m3hint').hidden=!on;el('m3cap').hidden=!on;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-m3d]'),function(b){b.setAttribute('aria-pressed',String((b.getAttribute('data-m3d')==='1')===d3))});
+    }
+    function d3Load(cb){
+      if(window.W3D&&window.WM3D){cb(true);return}
+      var fs=['three-bundle.min.js','wiring-3d-data.js','wiring-3d.js'],i=0;
+      (function next(){
+        if(i>=fs.length){cb(!!(window.W3D&&window.WM3D));return}
+        var sc=document.createElement('script');sc.src='3d/'+fs[i++]+'?v='+D3V;sc.onload=next;sc.onerror=function(){cb(false)};document.head.appendChild(sc);
+      })();
+    }
+    function d3Set(on,quiet){
+      d3=!!on;if(!quiet)persist();
+      el('m3note').textContent='';
+      if(!d3){if(D3)D3.show(false);d3UI();return}
+      if(D3){d3UI();D3.show(true);return}
+      if(d3busy)return;
+      d3busy=true;d3UI();d3Msg('Loading the 3D model…');
+      d3Load(function(ok){
+        d3busy=false;d3Msg('');
+        if(!d3){d3UI();return}
+        if(ok)D3=W3D.attach({scroll:el('mscroll'),host:el('m3d'),data:window.WM3D,key:function(){return key},brass:function(){return !!realV&&realV.fam==='GCP'&&((GM()&&GM().get())||{}).model==='E24'}});
+        if(!D3){d3=false;persist();d3UI();el('m3note').textContent=ok?'This browser can\'t draw the 3D model (WebGL is off or missing), so the 2D drawing is showing.':'The 3D model didn\'t load. Check your connection, then pick 3D model again.';return}
+        d3UI();D3.show(true);
+        /* a pick made while the model was loading (a link from another page): bring it into view */
+        if(sel)D3.frame();
+      });
+    }
     function el(id){return document.getElementById(id)}
     function runOf(id){for(var i=0;i<v.runs.length;i++)if(v.runs[i].id===id)return v.runs[i];return null}
     function sysOf(id){var r=runOf(id);return r?r.sys:'S'}
@@ -257,7 +295,10 @@
       viewUI();
       /* the stock-wiring line in the caption: viewUI swaps the caption for Out of the box and puts it back after */
       var mc=el('mcapsi');if(mc)mc.hidden=!(v&&v.path==='SI');
+      var m3s=el('m3capsi');if(m3s)m3s.hidden=!(realV&&realV.path==='SI');
+      var m3l=el('m3capl4');if(m3l)m3l.hidden=!(realMp&&realMp.parts&&realMp.parts.l4b);
       if(mp)paint();
+      if(d3&&D3)D3.sync();
     }
     /* the Your wiring / Out of the box switch, the play button and the line under them */
     function viewUI(){
@@ -463,12 +504,13 @@
         '<div class="d-grid"><div><span class="k">Circuit</span><span><span class="sysdot" style="background:'+(SYSC[r.sys]||'var(--muted)')+'"></span>'+esc(SYSN[r.sys]||r.sys)+'</span></div>'+
         '<div><span class="k">Wire</span><span>'+swatch(r.color)+esc(r.wire||'')+(r.color?', '+esc(r.color):'')+'</span></div>'+
         '<div><span class="k">Length</span><span>'+lenTxt(r)+'</span></div>'+
-        '<div><span class="k">'+(r.lab&&r.lab[0]?esc(r.lab[0])+' at ':'End at ')+esc(r.frm)+'</span><span>'+esc((r.ends||[])[0]||'—')+'</span></div>'+
-        '<div><span class="k">'+(r.lab&&r.lab[1]?esc(r.lab[1])+' at ':'End at ')+esc(r.to)+'</span><span>'+esc((r.ends||[])[1]||'—')+'</span></div>'+
-        '<div><span class="k">Notes</span><span>'+(r.stock?'Stock lead. ':'')+(r.opt?'Optional run. ':'')+(bare?'An end at the boiler or valve: bare spade under silicone. ':'')+(!r.stock&&!r.opt&&!bare?'—':'')+'</span></div></div>'+
+        '<div><span class="k">'+(r.lab&&r.lab[0]?esc(r.lab[0])+' at ':'End at ')+esc(r.frm)+'</span><span>'+esc((r.ends||[])[0]||'Not listed')+'</span></div>'+
+        '<div><span class="k">'+(r.lab&&r.lab[1]?esc(r.lab[1])+' at ':'End at ')+esc(r.to)+'</span><span>'+esc((r.ends||[])[1]||'Not listed')+'</span></div>'+
+        '<div><span class="k">Notes</span><span>'+(r.stock?'Stock lead. ':'')+(r.opt?'Optional run. ':'')+(bare?'An end at the boiler or valve: bare spade under silicone. ':'')+(!r.stock&&!r.opt&&!bare?'None':'')+'</span></div></div>'+
         (r.what?'<p>'+esc(r.what)+'.</p>':'')+(r.note?'<p>'+esc(r.note)+'</p>':'')+walkHtml(r);
     }
     function center(){
+      if(d3&&D3){if(!D3.picking())D3.frame();return}
       if(!svg||!sel)return;
       var sc=el('mscroll');if(sc.scrollWidth<=sc.clientWidth+2)return;
       var gs=sel.t==='set'?sel.ids.map(function(id){return svg.querySelector('.run[data-run="'+id+'"]')}):[sel.t==='run'?svg.querySelector('.run[data-run="'+sel.id+'"]'):svg.querySelector('.part[data-part="'+sel.id+'"]')];
@@ -498,7 +540,7 @@
       sel={t:'set',ids:n.direct.concat(n.joined),label:J+', '+(JN[J]||'socket'),j:J,joined:n.joined};layer='all';paint();center();
     }
     function pickRun(id,toggle){nhw=false;flow=false;sel=(toggle&&sel&&sel.t==='run'&&sel.id===id)?null:{t:'run',id:id};paint();center()}
-    function fitWhole(){if(el('mscroll').scrollWidth>el('mscroll').clientWidth+2&&!whole){whole=true;zoomUI()}}
+    function fitWhole(){if(d3)return;if(el('mscroll').scrollWidth>el('mscroll').clientWidth+2&&!whole){whole=true;zoomUI()}}
     function pickPart(id){sel=(sel&&sel.t==='part'&&sel.id===id)?null:{t:'part',id:id};paint();center()}
     function stepBy(n){
       if(!order.length)return;
@@ -534,6 +576,8 @@
         var gx=e.target.closest('[data-mgo]');if(gx){var rid=gx.getAttribute('data-mgo');stopAnim();view='mine';drawn=null;show(key,showOpt);pickRun(rid,false);return}
       });
       el('mzoom').addEventListener('click',function(e){var b=e.target.closest('[data-mzoom]');if(!b)return;whole=b.getAttribute('data-mzoom')==='whole';zoomUI();if(!whole)center()});
+      el('mdim').addEventListener('click',function(e){var b=e.target.closest('[data-m3d]');if(b)d3Set(b.getAttribute('data-m3d')==='1')});
+      if(d3)d3Set(true,true);
       el('m-wire').addEventListener('change',function(){var id=this.value;if(/^asm:/.test(id))pickAsm(id.slice(4));else if(id)pickRun(id,false);else{sel=null;paint()}});
       el('m-prev').addEventListener('click',function(){stepBy(-1)});
       el('m-next').addEventListener('click',function(){stepBy(1)});
@@ -739,6 +783,7 @@
       t+=RM?.6:1.9;b.step(s6,t,'Your wiring');
       ChangePlayer.start(b,t,{replay:play,done:function(){view='mine';drawn=null;show(key,showOpt)}});
       viewUI();
+      if(d3&&D3){D3.sync();D3.view.view('whole')}
     }
     /* the factory wire's card: what the install puts at each of its ends */
     function afterHtml(fid){
@@ -815,7 +860,8 @@
       if(keepAt==='play')ChangePlayer.play();
       cmpUI();
       /* Close up on a phone: scroll to the wire */
-      var sc=el('mscroll');if(sc.scrollWidth>sc.clientWidth+2)try{var bb=S.fw[fid].getBBox(),ratio=S.st.clientWidth/1400;sc.scrollLeft=Math.max(0,(bb.x+bb.width/2)*ratio-sc.clientWidth/2)}catch(e){}
+      var sc=el('mscroll');if(d3&&D3){D3.sync();D3.view.frameKeys(['F:'+fid].concat(rel.map(function(id){return 'T:'+id})))}
+      else if(sc.scrollWidth>sc.clientWidth+2)try{var bb=S.fw[fid].getBBox(),ratio=S.st.clientWidth/1400;sc.scrollLeft=Math.max(0,(bb.x+bb.width/2)*ratio-sc.clientWidth/2)}catch(e){}
       /* the card */
       var d=el('mdetail');d.className='mdetail';d.style.borderLeftColor=SYSC[r.sys]||'var(--accent)';
       d.innerHTML='<div class="d-head"><span class="d-id">'+esc(fid)+'</span><span class="d-route">'+esc(r.frm)+' → '+esc(r.to)+'</span></div>'+

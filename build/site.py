@@ -403,6 +403,63 @@ def includes(s, depth=0):
     return s
 
 
+# ---------- the wiring map's 3D view ----------
+# Three files, fetched only when a reader picks 3D: the three.js bundle (build/vendor/, MIT, see site-LICENSE), the
+# viewer (wiring-3d.js) and the model (wiring-3d.json, from wiring_3d.py), served from 3d/ with a version in the address.
+def files_3d():
+    return [("three-bundle.min.js", open(os.path.join(HERE, "vendor", "three-bundle.min.js")).read()),
+            ("wiring-3d.js", open(os.path.join(HERE, "wiring-3d.js")).read()),
+            ("wiring-3d-data.js", "window.WM3D=" + open(os.path.join(HERE, "wiring-3d.json")).read() + ";\n")]
+
+
+def v3d():
+    import hashlib
+    h = hashlib.sha1()
+    for _, body in files_3d():
+        h.update(body.encode())
+    return h.hexdigest()[:10]
+
+
+def check_3d():
+    """The model has to hold every wire, stock lead, part and PCB socket the 2D drawings show, or the 3D view would
+    quietly leave it out. wiring-3d.json is built from the same data: run python3 wiring_3d.py after wiring_map.py."""
+    wm = json.load(open(os.path.join(HERE, "wiring-maps.json")))
+    w3 = json.load(open(os.path.join(HERE, "wiring-3d.json")))
+    hint = ": run python3 wiring_3d.py"
+
+    def ids(svg, pat):
+        return set(re.findall(pat, svg))
+    for key, m in wm.items():
+        v = w3["variants"].get(key)
+        assert v, f"wiring-3d.json has no {key}{hint}"
+        lib = w3["lib"][v["lib"]]
+        runs = ids(m["svg"], r'<g class="run[^"]*" data-run="([^"]+)"')
+        assert runs == set(v["wires"]), f"3D wires differ from the map's on {key}: {sorted(runs ^ set(v['wires']))}{hint}"
+        stk = ids(m["svg"], r'class="stk[^"]*" data-part="([^"]+)"')
+        assert stk == set(v["stk"]), f"3D stock leads differ from the map's on {key}: {sorted(stk ^ set(v['stk']))}{hint}"
+        parts = ids(m["svg"], r'<g class="part[^"]*" data-part="([^"]+)"')
+        assert parts <= set(lib["parts"]), f"3D model has no part {sorted(parts - set(lib['parts']))} ({key}){hint}"
+        js = ids(m["svg"], r'class="jhit" data-j="([^"]+)"')
+        assert js <= set(lib["jsock"]), f"3D model has no socket {sorted(js - set(lib['jsock']))} ({key}){hint}"
+        f = m.get("fac")
+        if f and f.get("same"):
+            f = wm[f["same"]].get("fac")
+        assert bool(f) == bool(v["fac"]), f"3D factory harness missing or extra on {key}{hint}"
+        if f:
+            fw = w3["fac"][v["fac"]]["wires"]
+            fr = ids(f["svg"], r'<g class="run[^"]*" data-run="([^"]+)"')
+            assert fr == set(fw) == set(f["runs"]), f"3D factory wires differ from the map's on {key}: {sorted(fr ^ set(fw))}{hint}"
+            fp = ids(f["svg"], r'<g class="part[^"]*" data-part="([^"]+)"')
+            assert fp <= set(lib["parts"]), f"3D model has no factory part {sorted(fp - set(lib['parts']))} ({key}){hint}"
+        # every wire ends on the terminals it names, and they exist
+        for group in (v["wires"], v["stk"], w3["fac"][v["fac"]]["wires"] if v["fac"] else {}):
+            for wid, w in group.items():
+                for end, pt in ((w["a"], w["p"][0]), (w["b"], w["p"][-1])):
+                    t = lib["terms"].get(end)
+                    assert t and all(abs(t["p"][i] - pt[i]) < .06 for i in range(3)), f"3D wire {wid} on {key} doesn't end on {end}{hint}"
+    assert set(w3["variants"]) == set(wm), f"3D model has drawings the map doesn't{hint}"
+
+
 def render_template(name):
     s = includes(open(os.path.join(HERE, name)).read())
     for k, v in THERMO.items():
@@ -431,6 +488,8 @@ def render_template(name):
         s = s.replace("%%GLOSSARY_INDEX%%", json.dumps({gen_glossary.slug(e[0]): e[0] for e in gen_glossary.E}, ensure_ascii=False))
     if "%%WIRING_MAPS%%" in s:
         s = s.replace("%%WIRING_MAPS%%", open(os.path.join(HERE, "wiring-maps.json")).read())
+    if "%%V3D%%" in s:
+        s = s.replace("%%V3D%%", v3d())
     if "%%STORY%%" in s:
         s = s.replace("%%STORY%%", open(os.path.join(HERE, "story.tpl.html")).read())
     s = s.replace("%%NCHECKS%%", str(n_checks()))
@@ -466,6 +525,11 @@ def main():
         md = re.sub(r"\{when:[^}]+\}\s*", "", open(os.path.join(HERE, "docs-" + f)).read())
         open(os.path.join(OUT, "docs", f), "w").write(md)
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
+    check_3d()
+    os.makedirs(os.path.join(OUT, "3d"))
+    for f, body in files_3d():
+        open(os.path.join(OUT, "3d", f), "w").write(body)
+    shutil.copy(os.path.join(HERE, "vendor", "three-LICENSE.txt"), os.path.join(OUT, "3d", "three-LICENSE.txt"))
     if os.path.isdir(os.path.join(HERE, "img")):
         shutil.copytree(os.path.join(HERE, "img"), os.path.join(OUT, "img"))
     gen = os.path.join(OUT, "build")
