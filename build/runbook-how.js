@@ -495,6 +495,7 @@
         "Cut each run to its cut-list length and label both ends with their own labels: the [wire labels](labels) page prints them.",
         "Crimp each end as its row says: red flags for one 18 AWG wire and blue for two (a flag crimper), nylon females, thin-sleeved females for the PCB's four tabs, uninsulated females for the earth spades, SSR forks sized for two, and a piggyback for N1f.",
         ["Pro family: the boiler lamp's and power lamp's own leads, cut to 250 mm, get X1a, X1b (one lead from each lamp in one connector) and X1c; the pump fuse's leads, cut to 80 mm, get P2a and P2b.","fam:GCP"],
+        ["Pump thermal fuse: the official docs say most installs leave the stock one glued to the pump and connect to its leads. If you fit a new one (the stock one has failed, or your harness came with one already on P2a and P2b), the official component list says to hold it on the pump with hot glue, the same way as the stock one. The pump always has one in its circuit: nothing bypasses it. The [parts tracker](tracker) has the fuse and the glue.","fam:GCP"],
         "The BN2 splice joins the element neutral (both elements' at 120 V, the one at 230 V, where they're in series) to N1c and N1f: slide silicone heat shrink on first, push each wire in to the splice's middle stop (two 18 AWG wires a side at most), crimp each half with the uninsulated-terminal crimper, then shrink the sleeve over it. Mains wires are crimped, never soldered.",
         "Tick each run off on the cut list as it's made."
       ],
