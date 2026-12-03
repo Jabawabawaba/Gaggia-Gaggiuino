@@ -189,11 +189,14 @@
     for(var k in w){var e=$('pg-'+k+'-where');if(e)e.textContent=T(w[k])}
   }
 
-  var guides={};
+  var guides={},LIST=['tc','ps','fuse','pf','opv','wire','ssr','sw','scr','tof','fw','scl','shl'];
+  /* the plate's count follows Your Gaggia: the OPV guide is only for a US Evo Pro or E24, the Shelly's only once it's chosen */
+  var NUM=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
+  function count(){var e=$('pg-count');if(!e)return;var n=LIST.filter(function(k){var s=$(k);return s&&!s.hidden}).length;e.textContent=(NUM[n]||n)+(n===1?' guide':' guides')+', drawn step by step'}
   function init(){
-    where();
-    ['tc','ps','fuse','pf','opv','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
-    window.addEventListener('gaggia-machine',function(){where();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
+    where();count();setTimeout(count,0);
+    LIST.forEach(function(k){guides[k]=new Guide(k,G[k])});
+    window.addEventListener('gaggia-machine',function(){where();count();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
     window.addEventListener('hashchange',fromHash);fromHash();
   }
   /* links from other pages (the wiring map's back-links): #tc/5 opens step 5, #ssr/CW/3 the Plug-and-Play wiring version's step 3 */
