@@ -329,7 +329,7 @@ def pcb(m, x0=1176, y0=296):
         m.t(f"J1:{lab}", x, y0, "u", "pcb")
     s += text(x0 + 168, y0 + 22, "J1", "jn", "start")
     # J2, the Qwiic I2C socket for the optional ToFnLED, sits on the board's back: drawn at the top-left corner
-    s += pin(x0 + 12, y0) + text(x0 + 12, y0 + 18, "J2", "pinl")
+    s += '<g class="j2bits">' + pin(x0 + 12, y0) + text(x0 + 12, y0 + 18, "J2", "pinl") + '</g>'
     m.t("J2:Q", x0 + 12, y0, "u", "pcb")
     s += f'<rect x="{x0 + 4}" y="{y0 + 362}" width="44" height="22" rx="3" class="hdr hdr-opt"/>' + text(x0 + 60, y0 + 377, "J8", "jn", "start") + text(x0 + 92, y0 + 377, "Scales, optional", "tiny", "start")
     # tap targets: a socket and its label light every run on it (wiring-map.js pickJ)

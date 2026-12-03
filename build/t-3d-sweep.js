@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
 const PROFS = [
   { model: 'E24', volts: '120', path: 'CW' }, { model: 'CP', volts: '120', path: 'SI' }, { model: 'GC', volts: '120', path: 'SI' },
   { model: 'GC', volts: '230', path: 'SI' }, { model: 'CP', volts: '230', path: 'CW' }, { model: 'GC', volts: '120', path: 'CW' },
-  { model: 'GC', volts: '230', path: 'CW' }, { model: 'E24', volts: '120', path: 'CW', shelly: true }, { model: 'CP', volts: '230', path: 'CW', shelly: true }];
+  { model: 'GC', volts: '230', path: 'CW' }, { model: 'E24', volts: '120', path: 'CW', shelly: true }, { model: 'CP', volts: '230', path: 'CW', shelly: true },
+  { model: 'E24', volts: '120', path: 'CW', tof: true }, { model: 'GC', volts: '120', path: 'SI', tof: true }];
 (async () => {
   const BASE = /^https?:|^file:/.test(process.argv[2] || '') ? process.argv[2].replace(/\/$/, '') : 'http://localhost:8764', ix = /^\d+$/.test(process.argv[2] || '') ? process.argv[2] : process.argv[3];
   const only = ix != null ? [PROFS[+ix]] : PROFS;

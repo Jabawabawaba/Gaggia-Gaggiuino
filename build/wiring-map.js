@@ -279,12 +279,23 @@
     function cname(c){return {yellowgreen:'yellow-green',lightblue:'light blue'}[c]||c}
     function lc1(t){return t.charAt(0).toLowerCase()+t.slice(1)}
     function boxV(k){var f=facOf(k);return {key:k,path:'F',fam:VARS[k].fam,volts:VARS[k].volts,cables:[],runs:Object.keys(f.runs).map(function(id){var r=f.runs[id];return {id:id,sys:r.sys,color:r.color,frm:r.frm,to:r.to,what:r.what,lab:r.lab||['',''],factory:true}})}}
+    /* the ToFnLED is an extra in Your Gaggia: until it's ticked, its cable, its box and J2 come off the drawing */
+    function tofOn(){var M=window.GaggiaMachine;return !!(M&&M.tof&&M.tof())}
+    var NOTOF={};
+    function mapFor(k){
+      var m=WM[k];if(!m||tofOn()||!(m.cables&&m.cables.TOF))return m;
+      if(NOTOF[k])return NOTOF[k];
+      var t=document.createElement('div');t.innerHTML=m.svg;
+      Array.prototype.forEach.call(t.querySelectorAll('[data-run="TOF"],[data-part="tof"],.jhit[data-j="J2"],.j2bits'),function(x){x.remove()});
+      function drop(o,id){var c={};Object.keys(o||{}).forEach(function(x){if(x!==id)c[x]=o[x]});return c}
+      return NOTOF[k]=Object.assign({},m,{svg:t.innerHTML,cables:drop(m.cables,'TOF'),ends:drop(m.ends,'TOF'),parts:drop(m.parts,'tof')});
+    }
     function show(k,opt){
       showOpt=!!opt;
       var f=facOf(k);if(!f&&view==='box')view='mine';
-      var want=k+'|'+view;
+      var want=k+'|'+view+'|'+(tofOn()?'tof':'');
       if(want!==drawn){
-        stopAnim();drawn=want;key=k;realV=VARS[k];realMp=WM[k];sel=null;layer='all';
+        stopAnim();drawn=want;key=k;realV=VARS[k];realMp=mapFor(k);sel=null;layer='all';
         if(view==='box'){v=boxV(k);mp={svg:f.svg,parts:f.parts,ends:f.ends,cables:{}}}else{v=realV;mp=realMp}
         el('mscroll').innerHTML=mp?mp.svg:'';svg=el('mscroll').querySelector('svg');
       }
@@ -636,7 +647,7 @@
     }
     function colOf(g){return wcol?(g.style.getPropertyValue('--wc')||'#888'):(SYSC[(/ s-([A-Z]+)/.exec(' '+g.getAttribute('class'))||[])[1]]||'var(--accent)')}
     function stage(label){
-      var f=facOf(key),T=WM[key];
+      var f=facOf(key),T=realMp;
       var P=new DOMParser(),fs=P.parseFromString(f.svg,'image/svg+xml').documentElement,ts=P.parseFromString(T.svg,'image/svg+xml').documentElement;
       var st=mk('svg',{viewBox:'0 0 1400 900','class':'dia stage'+(wcol?' wcol':''),role:'img','aria-label':label});
       var defs=mk('defs',{},st),fl=mk('filter',{id:'ma-glow',x:'-50%',y:'-50%',width:'200%',height:'200%'},defs);mk('feGaussianBlur',{stdDeviation:'3.2'},fl);

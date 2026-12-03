@@ -190,7 +190,7 @@ ul.moves{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15.5px}
       h+='<h3 class="grp-h">'+esc(SYSNAME[s])+'</h3>'+g.map(runHTML).join('');
     });
     if(v.lamps&&v.lamps.length)h+='<h3 class="grp-h">Inside the switch housing</h3><p style="margin:8px 0;font-size:15px">The Classic\'s lamps are wired inside its switch housing, so there\'s nothing to cut for them: the power lamp now shows boiler status, and the brew lamp is unused.</p>';
-    if(v.cables&&v.cables.length)h+='<h3 class="grp-h">Sensor and screen cables</h3><p style="margin:8px 0 0;font-size:15px">These come with their parts: the thermocouple to J4, the pressure sensor to J6 (5V, GND, P) and the screen to J1 (GND, TX, RX, 5V). Wire them by pin, not by color. The optional ToFnLED comes with a Qwiic cable that only fits one way: it plugs into J2, on the back of the PCB.</p>';
+    if(v.cables&&v.cables.length)h+='<h3 class="grp-h">Sensor and screen cables</h3><p style="margin:8px 0 0;font-size:15px">These come with their parts: the thermocouple to J4, the pressure sensor to J6 (5V, GND, P) and the screen to J1 (GND, TX, RX, 5V). Wire them by pin, not by color.'+(window.GaggiaMachine&&GaggiaMachine.tof&&GaggiaMachine.tof()?' The ToFnLED comes with a Qwiic cable that only fits one way: it plugs into J2, on the back of the PCB.':' A ToFnLED\'s cable goes to J2: tick ToFnLED under Extras in Your Gaggia to add it to the map.')+'</p>';
     h+='<p class="fine" style="margin-top:10px">'+(v.path==='CW'?PNPNOTE:BARENOTE)+'</p>';
     $('main').innerHTML=h;
   }

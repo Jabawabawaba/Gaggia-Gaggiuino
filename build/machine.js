@@ -14,6 +14,8 @@
      shelly                 the Shelly smart relay add-on (unofficial), only once the reader has chosen it. It's drawn for
                             Pro-family machines on custom wiring, so it's off for the original Classic and for stock wiring.
                             Unlike the other fields, not choosing it hides its content: it's an add-on, not a fact to narrow down.
+     tof                    the optional ToFnLED (tank level and light), only once the reader has chosen it, on any machine:
+                            its cable on the wiring map and its runbook steps. Like the Shelly, not choosing it hides them.
      wpath:SI | wpath:CW    the wiring the pages use: a 230 V Pro-family machine has no official stock-integration drawing,
                             so it gets custom wiring even when stock wiring is picked
      set:model,volts,path   true only once every named field is picked (for wording that replaces a combined version)
@@ -43,9 +45,9 @@
     /* any 230 V Pro-family machine can go either way: most EU and UK ones have the Eco board, other markets aren't confirmed */
     var eco=pro(model)&&volts===230&&(s.eco===true||s.eco===false)?s.eco:null;
     var path=s.path==='SI'||s.path==='CW'?s.path:null;
-    var shelly=s.shelly===true;
-    if(!model&&!volts&&!path&&!shelly)return null;
-    return {model:model,volts:volts,eco:eco,path:path,shelly:shelly};
+    var shelly=s.shelly===true,tof=s.tof===true;
+    if(!model&&!volts&&!path&&!shelly&&!tof)return null;
+    return {model:model,volts:volts,eco:eco,path:path,shelly:shelly,tof:tof};
   }
   function read(){try{return clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){return null}}
   var prof=read();
@@ -83,7 +85,7 @@
   /* true unless the profile rules the element out; unknown fields never rule anything out */
   function matches(when){
     if(!when)return true;
-    if(!prof)return conds(when).every(function(c){return c.k!=='set'&&c.k!=='shelly'});
+    if(!prof)return conds(when).every(function(c){return c.k!=='set'&&c.k!=='shelly'&&c.k!=='tof'});
     return conds(when).every(one);
   }
   /* one condition; "!key" is true when the field is decided and the condition doesn't hold, and never hides while it's open */
@@ -103,13 +105,14 @@
       if(c.k==='set')return c.vals.every(function(f){return !!prof[f]});
       if(c.k==='unset')return c.vals.some(function(f){return !prof[f]});
       if(c.k==='shelly')return shellyOf(prof)!==false;
+      if(c.k==='tof')return !!prof.tof;
       return true;
     })(c);
   }
   /* true when the profile pins down every field the condition depends on (so a "which machines" tag adds nothing) */
   function decided(when){
     /* with nothing picked, the Shelly is still known: it's off until chosen */
-    if(!prof)return conds(when).every(function(c){return c.k==='shelly'||c.k==='!shelly'});
+    if(!prof)return conds(when).every(function(c){return /^!?(shelly|tof)$/.test(c.k)});
     return conds(when).every(decidedOne);
   }
   function decidedOne(c){
@@ -126,6 +129,7 @@
       if(c.k==='wpath')return wpathOf(prof)!==null;
       if(c.k==='set'||c.k==='unset')return true;
       if(c.k==='shelly')return shellyOf(prof)!==null;
+      if(c.k==='tof')return true;
       return true;
     })(c);
   }
@@ -148,6 +152,7 @@
     var a=[];if(p.model)a.push(shortName(p.model,p.volts));if(p.volts)a.push(p.volts+' V');
     if(p.path)a.push(p.path==='SI'?'stock wiring':'Plug-and-Play wiring');
     if(shellyOf(p))a.push('Shelly');
+    if(p.tof)a.push('ToFnLED');
     return a.join(', ');
   }
   function missing(p){
@@ -172,7 +177,8 @@
     var sh=shellyOf(p),shs=sh?' The Shelly smart relay\'s wires, checks and steps are added.':
       sh===null?' The Shelly smart relay is drawn for Pro-family machines on Plug-and-Play wiring; its steps show as well until yours is known.':
       p.shelly?' The Shelly smart relay is drawn for Pro-family machines on Plug-and-Play wiring only, so the pages leave it out for yours.':'';
-    return 'Pages now show the steps and notes for a '+what+how+'.'+nodraw+warn+more+shs;
+    var tfs=p.tof?' The ToFnLED\'s cable and steps are added.':'';
+    return 'Pages now show the steps and notes for a '+what+how+'.'+nodraw+warn+more+shs+tfs;
   }
   function apply(root){
     root=root||document;
@@ -200,6 +206,7 @@
     if(l){var main=[];if(prof&&prof.model)main.push(shortName(prof.model,prof.volts));if(prof&&prof.volts)main.push(prof.volts+' V');
       var x=prof&&prof.path?(prof.path==='SI'?'stock wiring':'Plug-and-Play wiring'):'';
       if(shellyOf(prof))x+=(x?', ':'')+'Shelly';
+      if(prof&&prof.tof)x+=(x?', ':'')+'ToFnLED';
       l.textContent=!prof?'Set it':main.length?main.join(', '):x;
       if(main.length&&x){var sp=document.createElement('span');sp.className='mchip-x';sp.textContent=', '+x;l.appendChild(sp)}}
     var ch=document.getElementById('mchip');if(ch){ch.classList.toggle('set',!!prof);ch.setAttribute('aria-label','Your Gaggia: '+(prof?label():'not set'))}
@@ -212,7 +219,7 @@
     try{window.dispatchEvent(new CustomEvent('gaggia-machine',{detail:prof}))}catch(e){}
   }
   /* start from what's saved, never from guesses */
-  function current(){return Object.assign({model:null,volts:null,eco:null,path:null,shelly:false},prof||{})}
+  function current(){return Object.assign({model:null,volts:null,eco:null,path:null,shelly:false,tof:false},prof||{})}
   /* ---- nav panel ---- */
   function syncPanel(){
     var pan=document.getElementById('mpanel');if(!pan)return;
@@ -222,6 +229,7 @@
     Array.prototype.forEach.call(pan.querySelectorAll('[data-meco]'),function(b){b.setAttribute('aria-pressed',String(p.eco!==null&&p.eco!==undefined&&(b.getAttribute('data-meco')==='yes')===p.eco))});
     Array.prototype.forEach.call(pan.querySelectorAll('[data-mpath]'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-mpath')===p.path))});
     Array.prototype.forEach.call(pan.querySelectorAll('[data-mshelly]'),function(b){b.setAttribute('aria-pressed',String(!!p.shelly))});
+    Array.prototype.forEach.call(pan.querySelectorAll('[data-mtof]'),function(b){b.setAttribute('aria-pressed',String(!!p.tof))});
     var er=document.getElementById('m-eco-row');if(er)er.hidden=!(pro(p.model)&&p.volts===230);
     var en=document.getElementById('m-eco-note');if(en)en.hidden=!(e===true);
     var s=document.getElementById('m-summary');if(s)s.textContent=summary();
@@ -246,6 +254,7 @@
         else if(b.hasAttribute('data-meco'))p.eco=b.getAttribute('data-meco')==='yes';
         else if(b.hasAttribute('data-mpath'))p.path=b.getAttribute('data-mpath');
         else if(b.hasAttribute('data-mshelly'))p.shelly=!p.shelly;
+        else if(b.hasAttribute('data-mtof'))p.tof=!p.tof;
         else if(b.id==='m-clear'){set(null);return}
         else if(b.id==='m-done'){pan.hidden=true;chip.setAttribute('aria-expanded','false');sync();chip.focus();return}
         else return;
@@ -260,7 +269,7 @@
         var p=current();
         String(b.getAttribute('data-setmachine')).split(';').forEach(function(kv){
           var i=kv.indexOf(':');if(i<0)return;var k=kv.slice(0,i).trim(),v=kv.slice(i+1).trim();
-          if(k==='model')p.model=v;else if(k==='volts')p.volts=Number(v);else if(k==='eco')p.eco=v==='yes';else if(k==='path')p.path=v;else if(k==='shelly')p.shelly=v==='yes';
+          if(k==='model')p.model=v;else if(k==='volts')p.volts=Number(v);else if(k==='eco')p.eco=v==='yes';else if(k==='path')p.path=v;else if(k==='shelly')p.shelly=v==='yes';else if(k==='tof')p.tof=v==='yes';
         });
         set(p);
       });
@@ -290,6 +299,6 @@
     try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){window.scrollTo(0,0)}
     if(pan.hidden)chip.click();
   }
-  window.GaggiaMachine={get:function(){return prof},txt:txt,vtext:vtext,openPanel:openPanel,name:function(){return prof&&prof.model?longName(prof.model,prof.volts):null},set:set,current:current,matches:matches,decided:decided,text:text,label:label,missing:missing,summary:summary,apply:apply,eco:function(){return ecoOf(prof)},wpath:function(){return wpathOf(prof)},shelly:function(){return shellyOf(prof)},names:NAMES};
+  window.GaggiaMachine={get:function(){return prof},txt:txt,vtext:vtext,openPanel:openPanel,name:function(){return prof&&prof.model?longName(prof.model,prof.volts):null},set:set,current:current,matches:matches,decided:decided,text:text,label:label,missing:missing,summary:summary,apply:apply,eco:function(){return ecoOf(prof)},wpath:function(){return wpathOf(prof)},shelly:function(){return shellyOf(prof)},tof:function(){return !!(prof&&prof.tof)},names:NAMES};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
 })();
