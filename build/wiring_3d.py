@@ -374,6 +374,8 @@ def build(fam, volts, shelly=False):
         "J6": (qx - 14, qy + 22, ["5V", "GND", "P"], 4, 0), "J4": (qx + 12, qy + 22, ["−", "+"], 5, 0),
         "J7": (qx + 31, qy + 14, ["GND", "S", "B"], 0, -4), "J5": (qx + 31, qy - 4, ["GND", "B15", "A12"], 0, -4),
         "J1": (qx - 14, qy - 22, ["GND", "TX", "RX", "5V"], 4, 0), "J9": (qx + 12, qy - 22, ["GND", "R1", "R2"], 4, 0),
+        # J2, the Qwiic socket for the optional ToFnLED: on the board's back, drawn at its lower right corner
+        "J2": (qx + 31, qy - 22, ["Q"], 0, 0),
     }
     m.jsock = {}
     for J, (x, y, pins, dx, dy) in SOCK.items():
@@ -400,6 +402,10 @@ def build(fam, volts, shelly=False):
            lp=(0, -8, ZF + 10), short="Screen")
     for nm in ("scr:GND", "scr:RX", "scr:TX", "scr:5V"):
         m.t(nm, (44, 40, ZF + 2), [.5, .5, -.7], "screen", "", ("RW3",), lead=14)
+    # ----- the optional ToFnLED: its cable runs down the gap on the right side to the board above the water tank
+    tp = (wall_x(-60) - 16, -8.0, -60.0)
+    m.part("tof", "ToFnLED (optional)", [box(tp, (22, 6, 30), "black")], lp=(tp[0] - 8, tp[1] - 12, tp[2]), short="ToFnLED")
+    m.t("tof", (tp[0], tp[1] + 3, tp[2]), Y, "tof", "", ("RW0",), lead=8)
     # ----- small pieces of the harness
     sn_p = (bx + 4, 104, bz - 52)
     m.part("sn", "BN2 neutral splice", [cyl(sn_p, 3, 16, "blue", a="x")], lp=(sn_p[0], sn_p[1] + 10, sn_p[2]), short="BN2 splice")
@@ -453,7 +459,7 @@ def build(fam, volts, shelly=False):
     n("FL", (-58, 100, 70)); n("FC", (0, 106, 70)); n("FR", (58, 100, 70))
     n("LW1", (-wall_x(52) + 14, 72, 52)); n("LW2", (-96, 62, 0)); n("LW3", (-97, 62, -56))
     n("RL", (-72, 74, -80)); n("RH", (0, 104, -78)); n("RC", (4, 48, -84)); n("RR", (58, 62, -78))
-    n("RW1", (96, 60, -50)); n("RW2", (96, 62, 4)); n("RW3", (wall_x(54) - 12, 102, 54))
+    n("RW0", (wall_x(-60) - 8, 14, -60)); n("RW1", (96, 60, -50)); n("RW2", (96, 62, 4)); n("RW3", (wall_x(54) - 12, 102, 54))
     n("BTL", (bx - 50, 98, bz)); n("BTB", (bx + 4, 106, bz - 50))
     n("PU", (px - 14, 22, pz - 30) if not gc else (px + 4, 14, pz - 32))
     n("PSN", (66, 42, -14))
@@ -464,7 +470,7 @@ def build(fam, volts, shelly=False):
     e("FL", "FC"); e("FC", "FR")
     e("FL", "LW1", "L"); e("LW1", "LW2", "L"); e("LW2", "LW3", "L"); e("LW3", "RL", "L")
     e("RL", "RC"); e("RC", "RR"); e("RL", "RH"); e("RH", "RR"); e("RH", "RC")
-    e("RR", "RW1", "R"); e("RW1", "RW2", "R"); e("RW2", "RW3", "R"); e("RW3", "FR", "R")
+    e("RR", "RW1", "R"); e("RW1", "RW0", "R"); e("RW1", "RW2", "R"); e("RW2", "RW3", "R"); e("RW3", "FR", "R")
     e("LW1", "BTL", "L"); e("LW2", "BTL", "L"); e("BTL", "BTB"); e("BTL", "FC"); e("BTB", "RH"); e("BTB", "FC")
     e("PU", "RC"); e("PU", "LW3", "L"); e("PU", "RL")
     e("VN", "LW2", "L"); e("VN", "BTB")

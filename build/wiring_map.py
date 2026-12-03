@@ -292,6 +292,15 @@ def screen(m, x0, y0):
            note="Its cable plugs into J1. The screen's own pin names: GND, IO27, IO28, 5V on the Gen 3.5 (ESP32-P4); GND, IO18, IO17, 5V on the Gen 3 (ESP32-S3); GND, RX, TX, 5V on the headless board. J1's TX goes to the first of the middle two, its RX to the second.")
 
 
+def tofnled(m, x0, y0):
+    """the optional ToFnLED (tank level and light): its Qwiic cable plugs into J2, on the PCB's back"""
+    s = box(x0, y0, 152, 64, "opt", 8) + text(x0 + 76, y0 + 26, "ToFnLED, optional", "nm") + text(x0 + 76, y0 + 42, "above the water tank", "tiny")
+    s += pin(x0 + 76, y0 + 64)
+    m.t("tof", x0 + 76, y0 + 64, "d", "tof")
+    m.part("tof", "ToFnLED (optional)", s, (x0, y0, x0 + 152, y0 + 64),
+           note="Optional: tank level and tank light. A ready-made Qwiic cable (JST-SH, 4-pin, 250 mm or more) from J2, the Qwiic I2C socket on the PCB, down the gap on the right side of the machine to the board in its housing above the water tank. Nothing to cut or crimp.")
+
+
 def pcb(m, x0=1176, y0=296):
     s = box(x0, y0, 200, 536, "pcb", 8)
     s += text(x0 + 188, y0 + 508, "Gaggiuino PCB", "nm", "end") + text(x0 + 188, y0 + 522, "v3.1 / v4 · view: top", "tiny", "end")
@@ -319,9 +328,12 @@ def pcb(m, x0=1176, y0=296):
         s += pin(x, y0) + text(x, y0 + 18, lab, "pinl")
         m.t(f"J1:{lab}", x, y0, "u", "pcb")
     s += text(x0 + 168, y0 + 22, "J1", "jn", "start")
+    # J2, the Qwiic I2C socket for the optional ToFnLED, sits on the board's back: drawn at the top-left corner
+    s += pin(x0 + 12, y0) + text(x0 + 12, y0 + 18, "J2", "pinl")
+    m.t("J2:Q", x0 + 12, y0, "u", "pcb")
     s += f'<rect x="{x0 + 4}" y="{y0 + 362}" width="44" height="22" rx="3" class="hdr hdr-opt"/>' + text(x0 + 60, y0 + 377, "J8", "jn", "start") + text(x0 + 92, y0 + 377, "Scales, optional", "tiny", "start")
     # tap targets: a socket and its label light every run on it (wiring-map.js pickJ)
-    hits = [("J1", x0 + 16, y0 - 10, 176, 36)]
+    hits = [("J1", x0 + 26, y0 - 10, 166, 36), ("J2", x0 + 2, y0 - 10, 22, 34)]
     for j, name, plist, on in heads:
         if on:
             ys = [p[1] for p in plist]
@@ -357,6 +369,7 @@ def layout_gcp(key, title, si, data, sh=False):
     rocker(m, "swP", "Power switch", "DPST · view: back", 808, "pwr", used_sw["pwr"])
     screen(m, 1184, 48)
     pcb(m)
+    tofnled(m, 984, 48)
     sensor(m, 1040, 384)
     if si:
         cup_warmer(m, faded=True, at=(680, 760))
@@ -420,6 +433,7 @@ def layout_gc(key, title, si, data, volts):
     m.part("lampP", "Internal power lamp", ip, (888, 24, 960, 160), obs=[(896, 24, 952, 56)])
     screen(m, 1184, 48)
     pcb(m)
+    tofnled(m, 984, 48)
     sensor(m, 1040, 384)
     boiler(m, si=si)
     if si:
@@ -573,6 +587,7 @@ def layout_pnp(key, title, fam, volts, sh=False):
         loose_end(m, 904, 248)
     screen(m, 1184, 48)
     pcb(m)
+    tofnled(m, 984, 48)
     sensor(m, 1040, 384)
     cup_warmer(m)
     boiler_pnp(m, volts)
@@ -653,6 +668,7 @@ CABLES = {
     "TC": ("Thermocouple to J4", [("tc", "J4:+"), ("tc", "J4:−")]),
     "PS": ("Pressure sensor to J6", [("ps:5V", "J6:5V"), ("ps:GND", "J6:GND"), ("ps:OUT", "J6:P")]),
     "SCR": ("Screen to J1", [("scr:GND", "J1:GND"), ("scr:RX", "J1:TX"), ("scr:TX", "J1:RX"), ("scr:5V", "J1:5V")]),
+    "TOF": ("ToFnLED to J2, optional", [("tof", "J2:Q")]),
 }
 
 
