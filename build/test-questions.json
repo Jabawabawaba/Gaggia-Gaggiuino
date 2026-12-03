@@ -1604,14 +1604,14 @@
  {
   "id": "safety-02",
   "k": "safety",
-  "q": "The resettable boiler fuse has tripped. When do you press its button?",
+  "q": "The resettable boiler fuse has tripped. What comes first?",
   "a": [
-   "After you unplug, let it cool and find why",
-   "Right away, so the boiler can heat again",
-   "Once the screen shows the boiler is cold",
-   "Never: it resets itself once it has cooled"
+   "Unplug, let it cool and find out why",
+   "Reset it right away, so the boiler can heat again",
+   "Wait until the screen shows the boiler is cold",
+   "Nothing: carry on once it has reset itself"
   ],
-  "why": "A trip means the boiler overheated, for example an SSR stuck on or a boiler run dry. Unplug, let it cool, find out why, and only then press the button.",
+  "why": "A trip means the boiler overheated, for example an SSR stuck on or a boiler run dry. Unplug, let it cool, find out why, and only then reset it: by its button if it has one. One with no button closes again by itself as it cools, so the cause has to be found either way.",
   "r": [
    [
     "pg",
@@ -1625,7 +1625,7 @@
    ]
   ],
   "crit": true,
-  "src": "part-guides-data.js fuse 'Check it' (SI and CW): 'unplug, let it cool, find out why (an SSR stuck on, a boiler run dry), and only then press its button.' part-guides.tpl.html: 'stays open until you press its button.'"
+  "src": "part-guides-data.js fuse 'Check it' (SI and CW): 'unplug, let it cool, find out why (an SSR stuck on, a boiler run dry), and only then reset it: press its button if it has one...' part-guides.tpl.html: 'stays open until it's reset: by its button if it has one, or by itself...'"
  },
  {
   "id": "safety-03",
@@ -2266,7 +2266,7 @@
     "t-resettable-thermal-fuse"
    ]
   ],
-  "src": "part-guides.js where(): 'In the steam thermostat's hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.' part-guides.tpl.html (fuse, What it does): 'it opens only at 185 °C, as a last resort if the boiler overheats, and stays open until you press its button.'"
+  "src": "part-guides.js where(): 'In the steam thermostat's hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.' part-guides.tpl.html (fuse, What it does): 'it opens only at 185 °C, as a last resort if the boiler overheats, and stays open until it's reset: by its button if it has one, or by itself once the boiler has cooled if it has none.'"
  },
  {
   "id": "install-10",
@@ -3711,7 +3711,7 @@
    "The thermocouple is reversed at J4",
    "A break in the switches' ground jumper"
   ],
-  "why": "On Plug-and-Play wiring the resettable fuse sits in the heater's own line (L2c in, L3a out), so the PCB stays on when it opens. Rerun c3 and c1 unplugged, find out why the boiler overheated, and only then press its button.",
+  "why": "On Plug-and-Play wiring the resettable fuse sits in the heater's own line (L2c in, L3a out), so the PCB stays on when it opens. Rerun c3 and c1 unplugged, find out why the boiler overheated, and only then reset it (its button if it has one; one without closes by itself as it cools).",
   "r": [
    [
     "tr",
