@@ -37,7 +37,7 @@
             'The boiler, with two heating elements ('+(v.volts===230?'in series at 230 V: L3b feeds one, B1a-B1b joins them, N1d is the neutral':'in parallel at 120 V: L3b and L3c feed them, N1d and N1e are their neutrals')+'), each on a 2 mm circular connector under its cover. The thermocouple sits in the brew thermostat\'s hole and the 185 °C resettable fuse in the steam thermostat\'s; the stock one-shot fuse goes.',
           p:'The PCB doesn\'t connect to it directly: it heats the elements through the SSR and reads the temperature through the thermocouple.'};
       case 'rf':
-        return {w:(si?'The optional ':'The ')+'185 °C resettable thermal fuse, in the steam thermostat\'s hole'+(si?'':', in place of the stock one-shot fuse: L2c brings the SSR\'s heater line, L3a feeds the elements')+'. If the boiler ever overheats it cuts the heater; press its button to reset it once it\'s cool.',
+        return {w:(si?'The optional ':'The ')+'185 °C resettable thermal fuse, in the steam thermostat\'s hole'+(si?'':', in place of the stock one-shot fuse: L2c brings the SSR\'s heater line, L3a feeds the elements')+'. If the boiler ever overheats it cuts the heater; it\'s reset once it\'s cool: by its button if it has one, or by itself if it has none.',
           p:'The PCB doesn\'t see it: it\'s a safety cut-out in the heater line, behind the SSR.'};
       case 'screen':
         return {w:'The 4.3" touch screen (the Gen 3.5 ESP32-P4 or the Gen 3 ESP32-S3), a small computer of its own: it draws the interface, keeps your profiles and settings, and runs the Wi-Fi network and the web page at gaggiuino.local. The headless board does the same without a display.',
