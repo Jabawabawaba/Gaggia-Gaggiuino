@@ -9,10 +9,10 @@
 %%INCLUDE:part-defs.svg.html%%
 <div class="wrap">
   <header class="top">
-    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span>ten guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
+    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span>eleven guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
     <h1>Part Guides</h1>
-    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
-    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
+    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the pump's thermal fuse, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
+    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#pf">Pump fuse</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
   </header>
 
   <div class="warn"><strong>Cord out, boiler cold</strong><p>Unplug the machine and let the boiler cool before you open it. The drawings show what your hands do, not to scale; steps with a photo in the official guide link to it.</p></div>
@@ -80,6 +80,27 @@
     </div>
   </section>
 
+
+  <section class="block" id="pf" aria-labelledby="h-pf">
+    <div class="sec-h"><h2 id="h-pf">Pump thermal fuse</h2><span class="sum">usually stays · 110 °C stock</span></div>
+    <p class="pg-where" id="pg-pf-where"></p>
+    <div class="pg-meta">
+      <div><span class="k">You need</span>
+        <ul data-pv="keep"><li data-when="wpath:CW;fam:GCP">Plug-and-Play wiring, Pro family: a nylon female and a fully insulated male 6.3 mm spade, and a crimper for insulated terminals</li><li>Cable ties</li><li>A multimeter for the check</li></ul>
+        <ul data-pv="new"><li>The new fuse: the official component list names a KSD9700 thermal switch, 120 °C, normally closed</li><li>A hot glue gun and a glue stick</li><li>Silicone heat shrink or silicone tape for the old fuse's cut leads</li><li>If its leads are bare: 6.3 mm spades and a crimper for them</li><li>Cable ties and a multimeter</li></ul></div>
+      <div><span class="k">What it does</span><p>It sits in the pump's neutral, glued to the pump's coil, and opens if the coil overheats, so the pump stops. The official docs say most installs leave it as it is. If it ever opens for good the pump won't run until it's replaced: it's never bridged or left out.</p></div>
+    </div>
+    <div class="pg" id="pg-pf-g">
+      <div class="pg-figcol">
+        <div class="pg-vars" role="group" aria-label="Keep the stock fuse or fit a new one"></div>
+        <figure class="pg-fig">%%INCLUDE:part-pf.svg.html%%
+          <div class="pg-ctl"><button type="button" class="pg-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pg-pos" aria-live="polite"></span><button type="button" class="pg-next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="pg-again" aria-label="Play this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+        </figure>
+        <p class="pg-now" aria-hidden="true"></p>
+      </div>
+      <ol class="pg-steps"></ol>
+    </div>
+  </section>
 
   <section class="block" id="wire" aria-labelledby="h-wire">
     <div class="sec-h"><h2 id="h-wire">Making the wires</h2><span class="sum">strip · crimp · insulate · pull-test</span></div>

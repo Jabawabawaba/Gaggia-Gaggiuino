@@ -866,10 +866,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <div class="wrap">
   <header class="top">
-    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span>ten guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
+    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span>eleven guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
     <h1>Part Guides</h1>
-    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
-    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
+    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the pump's thermal fuse, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
+    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#pf">Pump fuse</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
   </header>
 
   <div class="warn"><strong>Cord out, boiler cold</strong><p>Unplug the machine and let the boiler cool before you open it. The drawings show what your hands do, not to scale; steps with a photo in the official guide link to it.</p></div>
@@ -941,6 +941,28 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     </div>
   </section>
 
+
+  <section class="block" id="pf" aria-labelledby="h-pf">
+    <div class="sec-h"><h2 id="h-pf">Pump thermal fuse</h2><span class="sum">usually stays · 110 °C stock</span></div>
+    <p class="pg-where" id="pg-pf-where"></p>
+    <div class="pg-meta">
+      <div><span class="k">You need</span>
+        <ul data-pv="keep"><li data-when="wpath:CW;fam:GCP">Plug-and-Play wiring, Pro family: a nylon female and a fully insulated male 6.3 mm spade, and a crimper for insulated terminals</li><li>Cable ties</li><li>A multimeter for the check</li></ul>
+        <ul data-pv="new"><li>The new fuse: the official component list names a KSD9700 thermal switch, 120 °C, normally closed</li><li>A hot glue gun and a glue stick</li><li>Silicone heat shrink or silicone tape for the old fuse's cut leads</li><li>If its leads are bare: 6.3 mm spades and a crimper for them</li><li>Cable ties and a multimeter</li></ul></div>
+      <div><span class="k">What it does</span><p>It sits in the pump's neutral, glued to the pump's coil, and opens if the coil overheats, so the pump stops. The official docs say most installs leave it as it is. If it ever opens for good the pump won't run until it's replaced: it's never bridged or left out.</p></div>
+    </div>
+    <div class="pg" id="pg-pf-g">
+      <div class="pg-figcol">
+        <div class="pg-vars" role="group" aria-label="Keep the stock fuse or fit a new one"></div>
+        <figure class="pg-fig"><svg id="pg-pf" viewBox="0 0 480 330" role="img" aria-labelledby="pg-pf-t"><title id="pg-pf-t">The pump's thermal fuse: a small capsule glued to the pump's coil, with one lead to a pump spade and the other into the neutral connector N1a. A diagram, drawn for Plug-and-Play wiring on the Pro family.</title><rect class="brass" x="34" y="156" width="70" height="58" rx="6"/><rect class="brass" x="14" y="176" width="22" height="18" rx="3"/><rect class="pumpb" x="104" y="132" width="150" height="106" rx="8"/><text class="lbl" x="179" y="190" text-anchor="middle">pump coil</text><text class="cap" x="69" y="232" text-anchor="middle">pump</text><rect class="spade" x="254" y="150" width="20" height="10" rx="1"/><rect class="spade" x="254" y="208" width="20" height="10" rx="1"/><path class="wire-m" d="M286,213 H350 C372,213 372,262 394,262 H466"/><rect class="flagw" x="256" y="205" width="30" height="16" rx="3"/><text class="lbl" x="330" y="236">P1a</text><text class="cap" x="466" y="282" text-anchor="end">to J12 on the PCB</text><path class="wire-w" d="M404,88 C430,88 436,66 466,66"/><path class="wire-w" d="M404,96 C430,96 436,118 466,118"/><rect class="flagw" x="374" y="83" width="32" height="18" rx="3"/><text class="lbl" x="390" y="74" text-anchor="middle">N1a</text><text class="cap" x="466" y="54" text-anchor="end">to the socket's N</text><text class="cap" x="466" y="138" text-anchor="end">to J10 on the PCB</text><g data-k="old"><ellipse class="paste" cx="168" cy="131" rx="24" ry="5"/><rect class="steelc" x="150" y="118" width="36" height="12" rx="4"/><rect class="ptfe" x="155" y="117" width="26" height="14" rx="3"/></g><g data-k="oldT"><text class="lbl" x="98" y="114" text-anchor="end">stock fuse</text></g><g data-k="ring"><circle class="magring" cx="168" cy="124" r="30"/></g><g data-k="stay"><rect class="tagb" x="20" y="44" width="118" height="40" rx="4"/><text class="tagt" x="79" y="61" text-anchor="middle">stays glued on:</text><text class="tagt" x="79" y="76" text-anchor="middle">don't pry it off</text></g><g data-k="kA" data-v="keep"><path class="wire-g" d="M186,124 H300 C316,124 316,155 300,155 H296"/></g><g data-k="kB" data-v="keep"><path class="wire-g" d="M150,124 C128,124 128,92 150,92 H326"/></g><g data-k="len" data-v="keep"><path class="dimln acc" d="M196,112 H292 M196,107 V117 M292,107 V117"/><text class="lbl" x="244" y="106" text-anchor="middle">80 mm</text></g><g data-k="oA" data-v="new"><path class="wire-g" d="M186,124 H222 C238,124 240,155 262,155 H274"/></g><g data-k="oB" data-v="new"><path class="wire-g" d="M150,124 C120,124 124,60 150,44 H210"/><text class="cap" x="216" y="48">to the stock wiring</text></g><g data-k="stub" data-v="new"><path class="wire-g" d="M186,124 H196 M150,124 H140"/></g><g data-k="cut" data-v="new"><path class="cutln" d="M200,112 V136 M136,112 V136"/></g><g data-k="shr" data-v="new"><rect class="slv" x="190" y="119" width="14" height="10" rx="2"/><rect class="slv" x="132" y="119" width="14" height="10" rx="2"/><text class="cap" x="98" y="130" text-anchor="end">ends covered</text></g><g data-k="glue" data-v="new"><ellipse class="paste" cx="230" cy="131" rx="22" ry="5"/></g><g data-k="gun" data-v="new"><path class="gun" d="M262,58 L300,40 L308,54 L284,66 L288,92 L274,94 L270,70 Z"/><path class="paste" d="M258,60 L246,74 L252,78 L266,66 Z"/><text class="lbl" x="250" y="56" text-anchor="end">hot glue</text></g><g data-k="nf" data-v="new"><rect class="steelc" x="212" y="118" width="36" height="12" rx="4"/><rect class="ptfe" x="217" y="117" width="26" height="14" rx="3"/></g><g data-k="nfT" data-v="new"><text class="lbl" x="246" y="108">new fuse</text></g><path data-k="nA" data-v="new" class="wire-g draw" pathLength="1" d="M248,124 H300 C316,124 316,155 300,155 H296"/><path data-k="nB" data-v="new" class="wire-g draw" pathLength="1" d="M230,117 V92 H326"/><g data-k="ca"><path class="wire-g" d="M286,155 H298"/><rect class="isl" x="256" y="147" width="30" height="16" rx="3"/><text class="lbl" x="271" y="180" text-anchor="middle">P2a</text></g><g data-k="cb"><path class="wire-g" d="M324,92 H342"/><rect class="isl" x="342" y="84" width="32" height="16" rx="3"/><text class="lbl" x="352" y="120" text-anchor="middle">P2b</text></g><g data-k="tie"><path class="tie" d="M300,84 V100"/><text class="cap" x="292" y="82" text-anchor="end">tied clear of the pump</text></g><g data-k="ok"><circle class="okc" cx="436" cy="200" r="16"/><path class="okt" d="M428,200 l6,6 l10,-12"/></g><text class="cap" x="20" y="304">A diagram, drawn for Plug-and-Play wiring on the Pro family.</text><text class="cap" x="20" y="319">The spades' places on the coil are not from a photo.</text></svg>
+
+          <div class="pg-ctl"><button type="button" class="pg-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pg-pos" aria-live="polite"></span><button type="button" class="pg-next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="pg-again" aria-label="Play this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+        </figure>
+        <p class="pg-now" aria-hidden="true"></p>
+      </div>
+      <ol class="pg-steps"></ol>
+    </div>
+  </section>
 
   <section class="block" id="wire" aria-labelledby="h-wire">
     <div class="sec-h"><h2 id="h-wire">Making the wires</h2><span class="sum">strip · crimp · insulate · pull-test</span></div>
@@ -1442,6 +1464,51 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       ]
     }};
 
+  /* the pump's thermal fuse: keep the stock one (what the official docs say most installs do) or fit a new one */
+  var PFPH='https://github.com/kozikow/gaggiuino.github.io/assets/722866/9f71d390-a802-4d49-851b-3ccfa03b4536';
+  var PFLIST=[['Official component list','https://gaggiuino.github.io/#/guides-stm32/3pln-custom-wiring']];
+  var PFPLUG={t:'Plug it in',when:'wpath:CW',
+    d:[['P2a goes on the pump spade the fuse\'s lead came off. P2b pushes fully into N1a, the harness\'s nylon female that holds two wires: one to the socket\'s N, one to J10 on the PCB.','fam:GCP'],
+       ['The fuse\'s lead stays on its pump spade, and the male spade on its other lead pushes fully into N1a, the harness\'s nylon female that holds two wires: one to the socket\'s N, one to J10 on the PCB.','set:model;fam:GC'],
+       'The pump\'s other spade takes P1a, from J12. That puts the fuse in the pump\'s neutral, between the pump and N1a.'],
+    a:[['len',{o:0},0,300],['ca',{x:0},200,700],['cb',{x:0},500,700]],chk:[['e9','Pump\'s other terminal to inlet N']],
+    map:[['On the wiring map','short:Pump fuse','fam:GCP']]};
+  var PFDONE={t:'Tug, tie and check',d:'Give each connector a firm tug. Tie the leads so nothing rubs on the pump, which vibrates whenever it runs. Then read across the fuse with the meter before the machine sees mains (this site\'s check c4): a sound one reads near zero ohms, and an open one has to be replaced before the pump will run.',
+    a:[['stay',{o:0},0,200],['tie',{o:1},0,400],['ok',{o:1},500,400]],chk:[['c4','Pump thermal fuse, across it']]};
+  G.pf={vars:[{k:'keep',l:'Keep the stock one'},{k:'new',l:'Fit a new one'}],def:function(){return 'keep'},svg:'pg-pf',
+    base:{
+      keep:{ring:{o:0},stay:{o:0},len:{o:0},ca:{o:0,x:26},cb:{o:0,x:-26},tie:{o:0},ok:{o:0}},
+      'new':{ring:{o:0},stay:{o:0},oA:{o:1},oB:{o:1},stub:{o:0},cut:{o:0},shr:{o:0},glue:{o:0},gun:{o:0},nf:{o:0,y:-46},nfT:{o:0},nA:{d:1},nB:{d:1},ca:{o:0,x:26},cb:{o:0,x:-26},tie:{o:0},ok:{o:0}}
+    },
+    steps:{
+      keep:[
+        {t:'Cord out, then find it',d:['Pull the cord out at both ends. The pump\'s thermal fuse is the small capsule glued to the pump\'s coil, on two thin leads. It sits in the pump\'s neutral and opens if the coil overheats.',['The official stock wiring drawing for the 230 V original Classic shows no pump fuse; if yours has none, there\'s nothing to do here.','fam:GC;volts:230;wpath:SI'],['The Plug-and-Play drawing shows a pump fuse on every model, the 230 V original Classic included. If your pump has none, fit one: see Fit a new one.','fam:GC;volts:230;wpath:CW']],
+         a:[['ring',{o:1},0,400]],ph:PFPH},
+        {t:'Leave it glued where it is',d:'The official docs say most installs, stock wiring or Plug-and-Play, leave this fuse as it is and just connect cables to it. Don\'t pry it off the coil (this site\'s advice: the glue holds hard, and the coil\'s winding is right under it).',
+         a:[['ring',{o:0},0,300],['stay',{o:1},200,400]],links:[['Official wiring basics: thermal fuse','https://gaggiuino.github.io/#/learning/wiring-basics?id=thermal-fuse']]},
+        {t:'Stock wiring: nothing on the fuse changes',when:'wpath:SI',d:[['Wire N ends in a piggyback spade that shares the pump terminal with the fuse\'s lead, Pa.','!fam:GC'],['Wire N ends in a piggyback spade that shares the pump terminal with the fuse\'s lead, Pa. On the 230 V drawing, which has no pump fuse, it shares with connector F.','set:model;fam:GC'],'Making the wires has that step.'],
+         a:[],links:[['Making the wires','#wire']],map:'run:N'},
+        {t:'Plug-and-Play: new ends on its leads',when:'wpath:CW',
+         d:[['On the stock drawing one of the fuse\'s leads already ends in its own spade on the pump, and the other runs into a factory crimp with other stock wires. Cut that second lead free at the crimp. The official cut list shows both leads at 80 mm; if yours are shorter, keep what you have (this site\'s reading). The lead to the pump gets a nylon female 6.3 mm spade, P2a; if it already ends in a female spade that fits the pump snugly, it can stay (this site\'s reading). The other lead gets a fully insulated male 6.3 mm spade, P2b. Strip about 6 mm. If a lead is thinner than 18 AWG, strip four times as much and fold the copper back on itself before crimping, as Making the wires shows.','fam:GCP'],
+            ['The cut list has no row for the fuse\'s leads on the original Classic: its free lead ends in a male spade that plugs into N1a. Go by the wiring page for your drawing.','set:model;fam:GC']],
+         a:[['stay',{o:0},0,300],['len',{o:1},200,400],['ca',{o:1},600,400],['cb',{o:1},800,400]],links:[['Making the wires','#wire']],map:[['On the wiring map','short:Pump fuse','fam:GCP']]},
+        PFPLUG,PFDONE
+      ],
+      'new':[
+        {t:'Cord out. Only if you need one',d:'Pull the cord out at both ends. Fit a new fuse only if the stock one reads open, or your harness came with a new one already on its own leads. The official component list names a KSD9700 thermal switch, 120 °C, normally closed (the drawings label the stock one 110 °C). The pump always has a thermal fuse in its circuit: nothing ever bypasses it.',
+         a:[['ring',{o:1},0,400]],ph:PFPH,links:PFLIST.concat([['Parts tracker','parts-tracker.html#pfuse']]),chk:[['c4','Pump thermal fuse, across it']]},
+        {t:'Take the old one out of the circuit',d:['Unplug the old fuse wherever it plugs in: its lead on the pump and, on Plug-and-Play wiring, P2b from N1a. The rest of this step is this site\'s advice, since the official docs don\'t cover it. Leave the old fuse glued on unless it lifts off easily, because prying at the coil can damage its winding. Cut its leads close to the old fuse and cover the stubs left on it with silicone heat shrink or silicone tape, so no bare end is loose inside the machine.',['On stock wiring, leave the lead that runs into the stock harness as long as you can and don\'t cut into the factory crimp: that end is what the new fuse joins to. Cover its bare end until then.','wpath:SI']],
+         a:[['ring',{o:0},0,300],['cut',{o:1},200,300],['oA',{o:0},700,500],['oB',{o:0},700,500],['stub',{o:1},700,300],['cut',{o:0},1300,300],['shr',{o:1},1400,400],['stay',{o:1},1600,400]]},
+        {t:'Glue the new one to the coil',d:'The official component list says to retain it with hot glue, the same method as stock. Lay it flat against the coil\'s body: beside the old one, or on another flat face of the coil if there\'s no room. This site\'s advice: keep its sleeve on, use a dab of hot glue along an edge so it\'s held but not buried, and don\'t use super glue, which is brittle on a pump that vibrates.',
+         a:[['stay',{o:0},0,300],['gun',{o:1},200,300],['glue',{o:1},600,400],['nf',{o:1},900,200],['nf',{y:0},900,700],['nfT',{o:1},1600,300]],links:PFLIST},
+        {t:'Ends on its leads',
+         d:[['Plug-and-Play wiring: if its leads came bare, strip about 6 mm and crimp a nylon female 6.3 mm spade on one (P2a) and a fully insulated male 6.3 mm spade on the other (P2b). The official component list has nylon fully insulated spades for joins like this one, away from the boiler; they\'re rated to 105 °C. A fuse that came with both ends on needs no crimping.','wpath:CW'],
+            ['Stock wiring: its leads go where the old one\'s went. One takes a female spade for the pump terminal that wire N\'s piggyback shares.','wpath:SI'],['The other joins the length of stock lead you left, one wire to one wire, in a BN1.25 butt splice under silicone heat shrink, which the official component list gives for splicing in components.','wpath:SI;!fam:GC'],['On the 120 V original Classic the stock drawing shows the fuse\'s other lead plugging into connector F, not crimped into the harness: give the new lead a fully insulated male 6.3 mm spade and plug it into F (this site\'s reading of the drawing).','wpath:SI;set:model;fam:GC'],['Mains wires are crimped, never soldered.','wpath:SI']],
+         a:[['gun',{o:0},0,300],['nA',{d:0},200,900],['nB',{d:0},400,900],['ca',{o:1},1000,400],['cb',{o:1},1200,400]],links:[['Making the wires','#wire']]},
+        PFPLUG,PFDONE
+      ]
+    }};
+
   /* the ToFnLED */
   G.tof={svg:'pg-tof',
     base:{tofh:{o:0,y:-30},tmag:{o:0,y:-10},tglue:{o:0},film:{o:0},filmL:{o:0},qc:{d:1},pcbT:{o:1},cone:{o:0},glow:{o:0},mtape:{o:0},tT:{o:0},tub:{o:1},fwc:{o:0},lvl:{o:0},cpk:{o:0},wat:{o:1}},
@@ -1726,6 +1793,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       ps:[['Tap block: clamped between the group and its inlet fitting (the metal OPV on the original Classic).','unset:model'],['Tap block: clamped between the group and its inlet fitting.','set:model;fam:GCP'],['Tap block: clamped between the group and the metal OPV on its inlet.','set:model;fam:GC'],
           'It fits every Classic and Pro-family model. T-fitting: cut into the line from the pump to the boiler.'],
       fuse:['In the steam thermostat\'s hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.'],
+      pf:['Glued to the pump\'s coil, on two thin leads: one to a pump spade, one to neutral.'],
       wire:['Every new wire in the install, mains and low voltage. Ends near the boiler get bare spades under silicone; the rest can use insulated ones.'],
       ssr:['On the back wall inside the machine, below the funnel piece. It switches the heater; the PCB drives it through J9.'],
       sw:['The brew and steam switches stay on the front panel, but on stock wiring a few connectors move so the PCB can read them.'],
@@ -1740,7 +1808,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   var guides={};
   function init(){
     where();
-    ['tc','ps','fuse','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
+    ['tc','ps','fuse','pf','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
     window.addEventListener('gaggia-machine',function(){where();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
     window.addEventListener('hashchange',fromHash);fromHash();
   }
