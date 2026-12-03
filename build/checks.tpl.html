@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: rating-plate header and the unplugged warning, the schematic switcher, a gate readout (ready or not), run picker and meter setup, then eight sections of checks for that schematic. Each check: probe points, switch position, expected reading, the reading you got, and an automatic pass or fail. */
+/* Layout: rating-plate header and the unplugged warning, the schematic switcher, a gate readout (ready or not), run picker and meter setup, the one-at-a-time view on the wiring map, then eight sections of checks for that schematic. Each check: probe points, switch position, expected reading, the reading you got, and an automatic pass or fail. */
 :root{
   --bg:#ECEEF0; --surface:#F9FAFA; --surface-2:#E2E5E8; --ink:#16191C; --muted:#59616A; --line:#CBD0D5;
   --accent:#D98400; --accent-ink:#965300; --accent-soft:#F4E1C0; --on-accent:#1A1206;
@@ -120,6 +120,88 @@ h2{font:600 22px/1.1 var(--f-display);letter-spacing:.05em;text-transform:upperc
 .links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
 .fine{margin:0;font-size:14px;color:var(--muted);max-width:80ch}
 a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
+/* One check at a time: the wiring map with the current check's wire lit and its two probe points marked, the check
+   itself beside it (under it on phones) and the one just done under that. checks-guide.js. */
+%%MAP_DIA_CSS%%
+.guide{margin-top:26px;scroll-margin-top:84px}
+@media (min-width:1100px){.guide{--gw:min(1320px,calc(100vw - 48px));width:var(--gw);margin-left:calc((100% - var(--gw)) / 2)}}
+.g-head{border-bottom:2px solid var(--ink);padding-bottom:6px}
+.g-lede{margin:8px 0 0;color:var(--muted);font-size:15px;max-width:88ch}
+.g-grid{display:grid;gap:14px 20px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1100px){.g-grid{grid-template-columns:minmax(0,1fr) minmax(340px,400px);align-items:start}}
+.g-mapcol{min-width:0}
+.g-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:8px}
+.gseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.gseg button{appearance:none;border:0;background:none;padding:7px 14px;font:600 13.5px var(--f-body);cursor:pointer;min-height:36px;color:var(--ink)}
+.gseg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.g-open{font-size:14px}
+.g-map{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;aspect-ratio:14 / 9;display:grid}
+@media (max-width:700px){.g-map{aspect-ratio:4 / 3}}
+.g-map .dia{display:block;width:100%;height:100%;min-width:0;user-select:none;-webkit-user-select:none}
+.g-map .dia .hit,.g-map .dia .phit,.g-map .dia .tag{cursor:default;pointer-events:none}
+.g-nomap{margin:auto;padding:20px;color:var(--muted);font-size:15px;text-align:center;max-width:46ch}
+.g-cap{margin:8px 0 0;font-size:14px;color:var(--muted);min-height:1.5em}
+.g-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.g-key span{display:inline-flex;align-items:center;gap:6px}
+.g-dash{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px dashed var(--muted);flex:none}
+.pbk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 12.5px/1 var(--f-mono);font-style:normal;flex:none}
+.pbk.a{background:var(--accent);color:var(--on-accent)}
+.pbk.b{background:var(--ink);color:var(--bg)}
+/* a check with no single wire: everything steps back a little so the two points stand out */
+.dia.gsoft .run .wire,.dia.gsoft .run .case,.dia.gsoft .tag{opacity:.3}
+.dia.gsoft .stk{opacity:.2}
+.dia.gsoft .part.off{opacity:.4}
+.dia .probes{pointer-events:none}
+.dia .pb-lead{stroke:var(--ink);opacity:.75}
+.dia .pb-halo{fill:none;stroke:var(--surface)}
+.dia .pb-ring,.dia .pb-pulse{fill:none}
+.dia .pb-a .pb-ring,.dia .pb-a .pb-pulse{stroke:var(--accent)}
+.dia .pb-b .pb-ring,.dia .pb-b .pb-pulse{stroke:var(--ink)}
+.dia .pb-pulse{transform-box:fill-box;transform-origin:center;animation:gpulse 1.7s ease-out infinite}
+@keyframes gpulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.7);opacity:0}}
+.dia .pb-badge{stroke:var(--surface)}
+.dia .pb-a .pb-badge{fill:var(--accent)}
+.dia .pb-b .pb-badge{fill:var(--ink)}
+.dia .pb-let{font-family:var(--f-mono);font-weight:700}
+.dia .pb-a .pb-let{fill:var(--on-accent)}
+.dia .pb-b .pb-let{fill:var(--bg)}
+.dia .pb-name{font-family:var(--f-body);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-linejoin:round}
+.g-side{display:grid;gap:12px;min-width:0}
+.g-now{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface);padding:14px 16px;display:grid;gap:8px;position:relative;overflow:hidden}
+.g-now[data-r="pass"]{border-left-color:var(--good)}
+.g-now[data-r="fail"]{border-left-color:var(--bad)}
+.gn-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.gn-pos{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gn-sec{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.gn-sec.new{background:var(--accent-soft);color:var(--accent-ink);padding:3px 7px;border-radius:4px}
+.gn-intro{margin:0;font-size:14px;color:var(--muted)}
+.gn-title{font-weight:600;font-size:19px;line-height:1.3}
+.gn-probes{list-style:none;margin:2px 0;padding:0;display:grid;gap:6px}
+.gn-probes li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;font-size:15.5px;font-weight:500}
+.gn-gone{color:var(--muted);font-weight:400}
+.gn-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.gn-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.gbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;font:600 14px var(--f-body);cursor:pointer}
+.gbtn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gbtn[disabled]{opacity:.45;cursor:default}
+.gn-inlist{font-size:13.5px;margin-left:auto}
+.gn-fails{display:grid;gap:6px}
+.gn-fails .gbtn{border-radius:10px;text-align:left}
+.g-now.going::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--good);transform-origin:left;animation:ggo 1.3s linear both}
+.g-now.going.quick::after{animation-duration:.52s}
+@keyframes ggo{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.g-prev{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 16px;display:grid;gap:4px}
+.gp-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.gp-t{font-weight:600;font-size:15px;min-width:0}
+.gp-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.gp-read{font:500 14px var(--f-mono)}
+.g-autol{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.g-autol input{width:18px;height:18px;accent-color:var(--accent)}
+.gin{animation:gin .32s ease both}
+@keyframes gin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dia .pb-pulse{animation:none;opacity:0}.gin{animation:none}.g-now.going::after{animation:none}}
+.gomap{margin-left:4px;font-size:13.5px;padding:0}
+.noguide .gomap{display:none}
 %%INCLUDE:wiring-switch.css%%
 %%INCLUDE:part-guides.css%%
 %%INCLUDE:runbook-figs.css%%
@@ -132,7 +214,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
   @page{margin:12mm 11mm}
   body{background:#fff;color:#000;font-size:10pt;line-height:1.3}
   .wrap{max-width:none;padding:0}
-  .lede,.bar,.runrow,.i-side,.foot,[data-print],.fix,.maplk{display:none!important}
+  .lede,.bar,.runrow,.i-side,.foot,[data-print],.fix,.maplk,.guide,.gomap{display:none!important}
   .print-only{display:block}
   #print-for{display:block;font-size:10pt}
   h1{font-size:22pt}
@@ -205,6 +287,29 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
       <div class="f"><label class="k" for="leads">Meter leads touched together</label><span class="unitbox"><input id="leads" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.2"><span>Ω</span></span><small>Subtracted from the "under 1 Ω" checks.</small></div>
       <div class="f"><label class="k" for="watts">Heater power, from the rating plate</label><span class="unitbox"><input id="watts" type="number" inputmode="numeric" min="100" step="10" placeholder="e.g. 1350"><span>W</span></span><small id="watts-s">Sets the expected heater resistance.</small></div>
       <div class="f"><label class="k" for="volts">Rated voltage</label><span class="unitbox"><input id="volts" type="number" inputmode="numeric" min="100" step="1" placeholder="120/230"><span>V</span></span><small id="volts-s">From the same plate: 120 V in North America, 230 V in most other places.</small></div>
+    </div>
+  </section>
+
+  <section class="guide" id="guide" aria-labelledby="guide-h">
+    <div class="g-head">
+      <h2 id="guide-h">One check at a time</h2>
+      <p class="g-lede">The map lights the wire each check reads through and marks where the meter's two probes go. Enter a reading that passes and the next check comes up, with the one you just did under it. The full list below stays in step, so you can use either.</p>
+    </div>
+    <div class="g-grid">
+      <div class="g-mapcol">
+        <div class="g-tools">
+          <div class="gseg" role="group" aria-label="How much of the map to show"><button type="button" data-gzoom="1" aria-pressed="true">This check</button><button type="button" data-gzoom="0" aria-pressed="false">Whole map</button></div>
+          <a class="g-open" id="g-open" href="%%LINK_WIRING%%">Open it on the wiring page</a>
+        </div>
+        <div class="g-map" id="g-map"><p class="g-nomap">Loading the map…</p></div>
+        <p class="g-cap" id="g-cap" aria-live="polite"></p>
+        <p class="g-key"><span><i class="pbk a">A</i><i class="pbk b">B</i> where the two probes go, either way round unless the check says both ways</span><span><i class="g-dash"></i> beside a part, not an exact spot</span></p>
+      </div>
+      <div class="g-side">
+        <div class="g-now" id="g-now" aria-live="polite"></div>
+        <div class="g-prev" id="g-prev" hidden></div>
+        <label class="g-autol"><input type="checkbox" id="g-auto" checked> Move on by itself when a check passes</label>
+      </div>
     </div>
   </section>
 
@@ -499,7 +604,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
     }
     return '<div class="item" id="'+it.id+'" data-item="'+it.id+'" data-r="'+(res||'')+'">'+
       '<div class="i-main"><div class="i-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+(val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
-      '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-exp="'+it.id+'">'+esc(expText(it,r))+'</span>':'')+mapLink(it)+'</div></div>'+
+      '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-exp="'+it.id+'">'+esc(expText(it,r))+'</span>':'')+'<button type="button" class="linkbtn gomap" data-gmap="'+it.id+'">Check it on the map</button>'+mapLink(it)+'</div></div>'+
       '<div class="i-side">'+side+'</div>'+
       '<div class="pline print-only" data-pline="'+it.id+'">'+plineHtml(it,r)+'</div>'+
       '<p class="fix" data-fix="'+it.id+'"'+(res==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p></div>';
@@ -524,6 +629,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
     }).join('');
     RBF.mount($('sections'));
     update();
+    if(GD)GD.sync(true);
   }
   /* the tally the runbook reads to tick Pass the power-on checks and the Covers on step (progress-store.js): the newest
      run, for your own schematic, whichever run or schematic is on screen here; nothing until Your Gaggia names one */
@@ -563,6 +669,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
     var e=expectedR(r);$('watts-s').textContent=e?('Expected heater resistance: about '+e.toFixed(1)+' Ω'+(r.volts?'':' at '+profVolts()+' V')+'.'+(r.watts>=1400&&profVolts()===120?' A 1425 W label includes the 55 W pump; try 1370 W for the heater.':'')):'Sets the expected heater resistance. '+wattsHint();
     var pv=profVolts();$('volts').placeholder=pv?String(pv):'120/230';
     var pf=$('print-for');if(pf){pf.textContent='For '+vlabel(curKey())+'. Run: '+run().label+(run().created?', '+run().created:'')+'. Checked by: ______________'}
+    if(GD)GD.sync(false);
   }
   window.addEventListener('gaggia-machine',function(){override=null;renderAll()});
 
@@ -611,6 +718,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
   });
   sec.addEventListener('change',function(e){var id=e.target.getAttribute('data-u');if(id)setVal(id,{u:e.target.value})});
   sec.addEventListener('click',function(e){
+    var gm=e.target.closest('[data-gmap]');if(gm){GD.show(gm.getAttribute('data-gmap'));return}
     var b=e.target.closest('[data-ol]');
     if(b){var id=b.getAttribute('data-ol'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));
       var inp=$('v-'+id),u=$('u-'+id);if(inp){inp.disabled=on;if(on)inp.value=''}if(u)u.disabled=on;
@@ -634,6 +742,8 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
     state.updatedAt=Date.now();saveLocal();renderAll();scheduleSave();
   });
 
+%%INCLUDE:checks-probes.js%%
+%%INCLUDE:checks-guide.js%%
   state=loadLocal()||defaults();
   renderAll();setStatus('loading');
   function jump(){var h=(location.hash||'').slice(1).toLowerCase();if(!ITEMS[h])return;var el=$(h);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(function(){el.classList.remove('hit')},2600)}

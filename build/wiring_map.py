@@ -1383,7 +1383,11 @@ def main():
     for key, v in data["variants"].items():
         svg, parts, ends, paths, m = svg_variant(key, v)
         out[key] = {"svg": svg, "parts": parts, "ends": ends,
-                    "cables": {cid: CABLES[cid][0] for cid in CABLES} if v.get("cables") else {}}
+                    "cables": {cid: CABLES[cid][0] for cid in CABLES} if v.get("cables") else {},
+                    # for the power-on checks' map (checks-guide.js): where every terminal sits on this drawing
+                    # (x, y, the side its wire leaves from, its part), and the two terminals each run lands on
+                    "tp": {t: [x, y, d, part] for t, (x, y, d, part) in m.term.items()},
+                    "rt": {rid: [a, b] for rid, a, b in m.run_terms}}
         fac = factory_for(key, v, fd, m, paths)
         if fac:
             # a Shelly map's factory view is its base map's: keep one copy

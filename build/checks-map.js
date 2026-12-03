@@ -9,7 +9,7 @@
   function E(v){return v.path==='CW'?'layer:E':null}
   var MAPS={a3:'',a4:E,b1:E,b2:E,b3:E,b5:E,b7:'run:TC',
     c1:'part:boiler',c2:'part:boiler',c3:'part:boiler',c4:'part:pump',c5:'part:pump',c6:'part:sol',c7:'run:TC',c8:function(v){return v.path==='SI'?'runs:3,P':'part:pump'},
-    d3:'short:J7',d4:'short:J7',d5:'short:J12',d6:'short:J13',
+    d3:'short:J7',d4:'short:J7',d5:rs([/J12 P/]),d6:rs([/J13 3/]),
     e1:rs([/^Socket L → (Power sw 5|On\/Off 7)/,/^(Power sw 4|On\/Off P) → SSR load R/,/^J11 L → SSR load R/]),e2:rs([/^Socket L → (Power sw 5|On\/Off 7)/,/^(Power sw 4|On\/Off P) → SSR load R/,/^J11 L → SSR load R/]),
     e3:rs([/^N1a \(pump fuse\) → /]),e4:rs([/^SSR load L → Fuse/,/^Fuse left →/]),
     e5:rs([/^BN2 splice → Socket N/,/^Element (TR|BR) → BN2/]),e6:rs([/J13 3$/]),e7:rs([/J12 P$/]),e8:rs([/^BN2 splice → Valve N/,/^BN2 splice → Socket N/]),
