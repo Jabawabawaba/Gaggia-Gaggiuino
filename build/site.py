@@ -552,6 +552,10 @@ def main():
     for f, body in files_3d():
         open(os.path.join(OUT, "3d", f), "w").write(body)
     shutil.copy(os.path.join(HERE, "vendor", "three-LICENSE.txt"), os.path.join(OUT, "3d", "three-LICENSE.txt"))
+    # the power-on checks' own map: one small file per schematic (build.py files_cmap)
+    os.makedirs(os.path.join(OUT, "cmap"))
+    for f, body in B.files_cmap():
+        open(os.path.join(OUT, "cmap", f), "w").write(body)
     if os.path.isdir(os.path.join(HERE, "img")):
         shutil.copytree(os.path.join(HERE, "img"), os.path.join(OUT, "img"))
     gen = os.path.join(OUT, "build")
