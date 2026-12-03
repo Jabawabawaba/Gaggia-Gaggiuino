@@ -1,4 +1,4 @@
-/* the wiring map in 3D (wiring-3d.js). Written to be shared by both sites' wiring pages: keep the copies identical.
+/* the wiring map in 3D (wiring-3d.js). Shared by both sites' wiring pages, the Gaggia's and the Silvia's: keep the copies identical.
    The 2D drawing stays in the page while the model shows: out of sight but still laid out, because the model reads
    what it shows from it. Its transitions are off there, so what the model reads is always the settled state. */
 .mdim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
@@ -52,7 +52,7 @@
 .m3b.m3sq{width:34px;padding:0;font-size:19px}
 .m3b[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 /* phones: bigger targets, and of the turn-to buttons only Top (a finger does the rest), so the model keeps its room */
-@media (max-width:760px){.m3b{min-height:38px}.m3b.m3sq{width:38px}.m3-side .m3b:not([data-m3v="top"]){display:none}}
+@media (max-width:760px){.m3b{min-height:38px}.m3b.m3sq{width:38px}.m3-side .m3b:not([data-m3s="top"]){display:none}}
 .m3hint{font-size:14px;color:var(--muted);margin:6px 0 0}
 .m3cap{margin-top:8px}
 @media print{.m3d,.mdim,.m3hint,.m3cap{display:none!important}.mstage.is3d .mscroll{position:static;width:auto;height:auto;overflow:visible;opacity:1}.mapsec.is3d #mfigcap{display:block!important}}
