@@ -176,6 +176,7 @@
       ps:[['Tap block: clamped between the group and its inlet fitting (the metal OPV on the original Classic).','unset:model'],['Tap block: clamped between the group and its inlet fitting.','set:model;fam:GCP'],['Tap block: clamped between the group and the metal OPV on its inlet.','set:model;fam:GC'],
           'It fits every Classic and Pro-family model. T-fitting: cut into the line from the pump to the boiler.'],
       fuse:['In the steam thermostat\'s hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.'],
+      pf:['Glued to the pump\'s coil, on two thin leads: one to a pump spade, one to neutral.'],
       wire:['Every new wire in the install, mains and low voltage. Ends near the boiler get bare spades under silicone; the rest can use insulated ones.'],
       ssr:['On the back wall inside the machine, below the funnel piece. It switches the heater; the PCB drives it through J9.'],
       sw:['The brew and steam switches stay on the front panel, but on stock wiring a few connectors move so the PCB can read them.'],
@@ -190,7 +191,7 @@
   var guides={};
   function init(){
     where();
-    ['tc','ps','fuse','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
+    ['tc','ps','fuse','pf','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
     window.addEventListener('gaggia-machine',function(){where();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
     window.addEventListener('hashchange',fromHash);fromHash();
   }

@@ -289,6 +289,51 @@
       ]
     }};
 
+  /* the pump's thermal fuse: keep the stock one (what the official docs say most installs do) or fit a new one */
+  var PFPH='https://github.com/kozikow/gaggiuino.github.io/assets/722866/9f71d390-a802-4d49-851b-3ccfa03b4536';
+  var PFLIST=[['Official component list','https://gaggiuino.github.io/#/guides-stm32/3pln-custom-wiring']];
+  var PFPLUG={t:'Plug it in',when:'wpath:CW',
+    d:[['P2a goes on the pump spade the fuse\'s lead came off. P2b pushes fully into N1a, the harness\'s nylon female that holds two wires: one to the socket\'s N, one to J10 on the PCB.','fam:GCP'],
+       ['The fuse\'s lead stays on its pump spade, and the male spade on its other lead pushes fully into N1a, the harness\'s nylon female that holds two wires: one to the socket\'s N, one to J10 on the PCB.','set:model;fam:GC'],
+       'The pump\'s other spade takes P1a, from J12. That puts the fuse in the pump\'s neutral, between the pump and N1a.'],
+    a:[['len',{o:0},0,300],['ca',{x:0},200,700],['cb',{x:0},500,700]],chk:[['e9','Pump\'s other terminal to inlet N']],
+    map:[['On the wiring map','short:Pump fuse','fam:GCP']]};
+  var PFDONE={t:'Tug, tie and check',d:'Give each connector a firm tug. Tie the leads so nothing rubs on the pump, which vibrates whenever it runs. Then read across the fuse with the meter before the machine sees mains: a sound one reads near zero ohms, and an open one has to be replaced before the pump will run.',
+    a:[['stay',{o:0},0,200],['tie',{o:1},0,400],['ok',{o:1},500,400]],chk:[['c4','Pump thermal fuse, across it']]};
+  G.pf={vars:[{k:'keep',l:'Keep the stock one'},{k:'new',l:'Fit a new one'}],def:function(){return 'keep'},svg:'pg-pf',
+    base:{
+      keep:{ring:{o:0},stay:{o:0},len:{o:0},ca:{o:0,x:26},cb:{o:0,x:-26},tie:{o:0},ok:{o:0}},
+      'new':{ring:{o:0},stay:{o:0},oA:{o:1},oB:{o:1},stub:{o:0},cut:{o:0},shr:{o:0},glue:{o:0},gun:{o:0},nf:{o:0,y:-46},nfT:{o:0},nA:{d:1},nB:{d:1},ca:{o:0,x:26},cb:{o:0,x:-26},tie:{o:0},ok:{o:0}}
+    },
+    steps:{
+      keep:[
+        {t:'Cord out, then find it',d:['Pull the cord out at both ends. The pump\'s thermal fuse is the small capsule glued to the pump\'s coil, on two thin leads. It sits in the pump\'s neutral and opens if the coil overheats.',['The 230 V original Classic\'s official drawing shows no pump fuse; if yours has none, there\'s nothing to do here.','fam:GC;volts:230']],
+         a:[['ring',{o:1},0,400]],ph:PFPH},
+        {t:'Leave it glued where it is',d:'The official docs say most installs, stock wiring or Plug-and-Play, leave this fuse as it is and just connect cables to it. Don\'t pry it off the coil (this site\'s advice: the glue holds hard, and the coil\'s winding is right under it).',
+         a:[['ring',{o:0},0,300],['stay',{o:1},200,400]],links:[['Official wiring basics: thermal fuse','https://gaggiuino.github.io/#/learning/wiring-basics?id=thermal-fuse']]},
+        {t:'Stock wiring: nothing on the fuse changes',when:'wpath:SI',d:'Wire N ends in a piggyback spade that shares the pump terminal with the fuse\'s lead. Making the wires has that step.',
+         a:[],links:[['Making the wires','#wire']],map:'run:N'},
+        {t:'Plug-and-Play: new ends on its leads',when:'wpath:CW',
+         d:[['Cut the fuse\'s two leads free of the stock wiring, 80 mm from the fuse (the cut list\'s length). Strip about 6 mm. The lead to the pump gets a nylon female 6.3 mm spade, P2a; if it already ends in a female spade that fits the pump snugly, it can stay (this site\'s reading). The other lead gets a fully insulated male 6.3 mm spade, P2b. These leads are thin: fold the stripped end back on itself if it\'s loose in a red spade.','fam:GCP'],
+            ['The cut list has no row for the fuse\'s leads on the original Classic: its free lead ends in a male spade that plugs into N1a. Go by the wiring page for your drawing.','set:model;fam:GC']],
+         a:[['stay',{o:0},0,300],['len',{o:1},200,400],['ca',{o:1},600,400],['cb',{o:1},800,400]],links:[['Making the wires','#wire']],map:[['On the wiring map','short:Pump fuse','fam:GCP']]},
+        PFPLUG,PFDONE
+      ],
+      'new':[
+        {t:'Cord out. Only if you need one',d:'Pull the cord out at both ends. Fit a new fuse only if the stock one reads open, or your harness came with a new one already on its own leads. The official component list names a KSD9700 thermal switch, 120 °C, normally closed (the drawings label the stock one 110 °C). The pump always has a thermal fuse in its circuit: nothing ever bypasses it.',
+         a:[['ring',{o:1},0,400]],ph:PFPH,links:PFLIST.concat([['Parts tracker','parts-tracker.html#pfuse']]),chk:[['c4','Pump thermal fuse, across it']]},
+        {t:'Take the old one out of the circuit',d:'Unplug the old fuse\'s lead from the pump. The rest of this step is this site\'s advice, since the official docs don\'t cover it: leave the old fuse glued on unless it lifts off easily, because prying at the coil can damage its winding. Cut both its leads short and cover each cut end with silicone heat shrink or silicone tape, so no bare end is loose inside the machine.',
+         a:[['ring',{o:0},0,300],['cut',{o:1},200,300],['oA',{o:0},700,500],['oB',{o:0},700,500],['stub',{o:1},700,300],['cut',{o:0},1300,300],['shr',{o:1},1400,400],['stay',{o:1},1600,400]]},
+        {t:'Glue the new one to the coil',d:'The official component list says to retain it with hot glue, the same method as stock. Lay it flat against the coil\'s body: beside the old one, or on another flat face of the coil if there\'s no room. This site\'s advice: keep its sleeve on, use a dab of hot glue along an edge so it\'s held but not buried, and don\'t use super glue, which is brittle on a pump that vibrates.',
+         a:[['stay',{o:0},0,300],['gun',{o:1},200,300],['glue',{o:1},600,400],['nf',{o:1},900,200],['nf',{y:0},900,700],['nfT',{o:1},1600,300]],links:PFLIST},
+        {t:'Ends on its leads',
+         d:[['Plug-and-Play wiring: if its leads came bare, strip about 6 mm and crimp a nylon female 6.3 mm spade on one (P2a) and a fully insulated male 6.3 mm spade on the other (P2b). The official component list has nylon fully insulated spades for joins like this one, away from the boiler; they\'re rated to 105 °C. A fuse that came with both ends on needs no crimping.','wpath:CW'],
+            ['Stock wiring: its leads go where the old one\'s went. One takes a female spade for the pump terminal that wire N\'s piggyback shares. The other joins the stock wire the old lead was cut from, in a BN1.25 butt splice under silicone heat shrink, which the official component list gives for splicing in components. Mains wires are crimped, never soldered.','wpath:SI']],
+         a:[['gun',{o:0},0,300],['nA',{d:0},200,900],['nB',{d:0},400,900],['ca',{o:1},1000,400],['cb',{o:1},1200,400]],links:[['Making the wires','#wire']]},
+        PFPLUG,PFDONE
+      ]
+    }};
+
   /* the ToFnLED */
   G.tof={svg:'pg-tof',
     base:{tofh:{o:0,y:-30},tmag:{o:0,y:-10},tglue:{o:0},film:{o:0},filmL:{o:0},qc:{d:1},pcbT:{o:1},cone:{o:0},glow:{o:0},mtape:{o:0},tT:{o:0},tub:{o:1},fwc:{o:0},lvl:{o:0},cpk:{o:0},wat:{o:1}},

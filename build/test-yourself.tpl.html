@@ -76,7 +76,7 @@ var TY=(function(){
   })();
   var CKT=%%CHECK_INDEX%%;
   var GL=%%GLOSSARY_INDEX%%;
-  var GNAME={tc:'Thermocouple',ps:'Pressure sensor',fuse:'Resettable fuse',wire:'Making the wires',ssr:'SSR',sw:'Switches',scr:'Screen housing',tof:'ToFnLED',fw:'Firmware updates',scl:'Hardware scales',shl:'Shelly smart relay'};
+  var GNAME={tc:'Thermocouple',ps:'Pressure sensor',fuse:'Resettable fuse',pf:'Pump thermal fuse',wire:'Making the wires',ssr:'SSR',sw:'Switches',scr:'Screen housing',tof:'ToFnLED',fw:'Firmware updates',scl:'Hardware scales',shl:'Shelly smart relay'};
   var VNAME={ptb:'tap block',tee:'T-fitting',SI:'stock wiring',CW:'Plug-and-Play wiring',GCP:'Pro family',GC:'original Classic',front:'front mount',funnel:'funnel mount',rear:'rear mount',ota:'over Wi-Fi',wired:'by wire'};
   function andList(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
   function stepT(t){t=typeof t==='function'?t():t;return Array.isArray(t)?t.map(function(x){return typeof x==='string'?x:x[0]}).join(' '):String(t||'')}
