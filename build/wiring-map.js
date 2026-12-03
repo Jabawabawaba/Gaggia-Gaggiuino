@@ -529,7 +529,7 @@
     }
     /* a PCB socket (J1 to J13): every run that lands on it, and every run joined to those at a shared end (a jumper
        that shares a spade, the rest of a neutral or line node), so the socket shows all it connects to */
-    var JN={J1:'Screen',J2:'ToFnLED (optional)',J4:'Thermocouple',J5:'Extra IO',J6:'Pressure sensor',J7:'Switches',J9:'SSR control',J10:'AC neutral',J11:'AC line',J12:'Pump',J13:'3-way valve'},JC={J1:'SCR',J2:'TOF',J4:'TC',J6:'PS'};
+    var JN={J1:'Screen',J2:'ToFnLED, on the back of the PCB',J4:'Thermocouple',J5:'Extra IO',J6:'Pressure sensor',J7:'Switches',J9:'SSR control',J10:'AC neutral',J11:'AC line',J12:'Pump',J13:'3-way valve'},JC={J1:'SCR',J2:'TOF',J4:'TC',J6:'PS'};
     function jOf(t){var m=/^(?:pcb )?(j\d+)\b/.exec(String(t||''));return m?m[1].toUpperCase():null}
     function jNet(J){
       if(!v||v.path==='F')return {direct:[],joined:[]};
