@@ -606,6 +606,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": []
@@ -1232,6 +1252,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": []
@@ -1853,6 +1893,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": []
@@ -3147,6 +3207,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": []
@@ -4392,6 +4472,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": []
@@ -5454,6 +5554,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": [
@@ -6470,6 +6590,26 @@
      "frm": "PCB J1 5V",
      "to": "Screen 5V (every screen)",
      "color": "red"
+    },
+    {
+     "frm": "PCB J2 GND",
+     "to": "ToFnLED GND (optional; Qwiic standard)",
+     "color": "black"
+    },
+    {
+     "frm": "PCB J2 3V3",
+     "to": "ToFnLED 3V3",
+     "color": "red"
+    },
+    {
+     "frm": "PCB J2 SDA",
+     "to": "ToFnLED SDA",
+     "color": "blue"
+    },
+    {
+     "frm": "PCB J2 SCL",
+     "to": "ToFnLED SCL",
+     "color": "yellow"
     }
    ],
    "lamps": [

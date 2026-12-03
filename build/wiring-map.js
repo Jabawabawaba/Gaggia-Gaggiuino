@@ -492,7 +492,7 @@
         return;
       }
       if(!r){
-        var nm=(mp.cables||{})[sel.id]||sel.id,pins=(v.cables||[]).filter(function(c){return (sel.id==='TC'&&/Thermocouple/.test(c.frm))||(sel.id==='PS'&&/Pressure/.test(c.frm))||(sel.id==='SCR'&&/J1/.test(c.frm+c.to))});
+        var nm=(mp.cables||{})[sel.id]||sel.id,pins=(v.cables||[]).filter(function(c){return (sel.id==='TC'&&/Thermocouple/.test(c.frm))||(sel.id==='PS'&&/Pressure/.test(c.frm))||(sel.id==='SCR'&&/J1/.test(c.frm+c.to))||(sel.id==='TOF'&&/J2/.test(c.frm))});
         d.className='mdetail';d.style.borderLeftColor=SYSC.S;
         d.innerHTML='<div class="d-head"><span class="d-id">'+esc(sel.id)+'</span><span class="d-route">'+esc(nm)+'</span>'+acts+'</div><p>This cable comes with its part. Plug it in by pin, not by color:</p>'+
           '<div class="d-grid">'+pins.map(function(c){return '<div><span class="k">'+esc(c.frm)+'</span><span>'+swatch(c.color)+esc(c.to)+'</span></div>'}).join('')+'</div>'+walkHtml({id:sel.id,cable:true});
@@ -518,7 +518,7 @@
     }
     /* a PCB socket (J1 to J13): every run that lands on it, and every run joined to those at a shared end (a jumper
        that shares a spade, the rest of a neutral or line node), so the socket shows all it connects to */
-    var JN={J1:'Screen',J4:'Thermocouple',J5:'Extra IO',J6:'Pressure sensor',J7:'Switches',J9:'SSR control',J10:'AC neutral',J11:'AC line',J12:'Pump',J13:'3-way valve'},JC={J1:'SCR',J4:'TC',J6:'PS'};
+    var JN={J1:'Screen',J2:'ToFnLED (optional)',J4:'Thermocouple',J5:'Extra IO',J6:'Pressure sensor',J7:'Switches',J9:'SSR control',J10:'AC neutral',J11:'AC line',J12:'Pump',J13:'3-way valve'},JC={J1:'SCR',J2:'TOF',J4:'TC',J6:'PS'};
     function jOf(t){var m=/^(?:pcb )?(j\d+)\b/.exec(String(t||''));return m?m[1].toUpperCase():null}
     function jNet(J){
       if(!v||v.path==='F')return {direct:[],joined:[]};
