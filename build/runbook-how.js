@@ -1136,6 +1136,8 @@
     p2h:[['g','wire',null,WIRES.concat(['A butt splice, if a wire is short'])]],
     p2i:[['g','wire',null,['Insulated spades and forks']]],
     p2j:[['g','wire',null,['Bare spades at the boiler']]],
+    p2g:[['g','opv','spring',['Find the OPV','Tube out, towel under','Unscrew the end fitting','Lift it out','Swap the spring','Screw it back in','Tube back in the tank'],null,'With a new 12 bar spring'],
+      ['g','opv','wash',['Add the washers','Screw it back in'],null,'Or with washers on the 9 bar spring']],
     p2s:[['g','shl',null,['Ferrules in the screw terminals']]],
     p2k:[['g','wire',null,['Pull-test every crimp']]],
     p3a:[['g','tc',null,['Unplug the brew thermostat','Unscrew the thermostat']]],

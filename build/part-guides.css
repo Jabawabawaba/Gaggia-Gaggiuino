@@ -296,3 +296,19 @@
 .pg-fig .pt{font:600 13px var(--f-mono);fill:#16191C}
 .pg-fig .pk{font:500 10.5px var(--f-mono);fill:#59616A}
 .pg-fig .pv{font:600 12px var(--f-mono);fill:#16191C}
+
+/* the OPV guide (gen_part_opv.py) */
+.pg-fig .bore{fill:#F4F6F7}
+.pg-fig .sprg{fill:none;stroke:#59616A;stroke-width:2.2;stroke-linejoin:round}
+.pg-fig .sprg2{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
+.pg-fig .wshr{fill:url(#pg-steel);stroke:#3E454C;stroke-width:.6}
+.pg-fig .towel{fill:#EDE6D2;stroke:#A99B76;stroke-width:1}
+.pg-fig .towell{fill:none;stroke:#C9BC98;stroke-width:1;stroke-dasharray:3 3}
+.pg-fig .gface{fill:#FFFFFF;stroke:#59616A;stroke-width:2}
+.pg-fig .gband{fill:none;stroke:#2D7A4C;stroke-width:6}
+.pg-fig .gtick{stroke:#3E454C;stroke-width:1.3}
+.pg-fig .gnum{font:600 9px var(--f-mono);fill:#3E454C}
+.pg-fig .needle{stroke:#C8392C;stroke-width:2.6;stroke-linecap:round}
+.pg-fig text.acct{fill:var(--accent)}
+.pg-fig .opvb{fill:#30353B;stroke:#14181D;stroke-width:1.2}
+.pg-fig .cupl{fill:none;stroke:#59616A;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}

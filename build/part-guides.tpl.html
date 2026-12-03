@@ -9,10 +9,10 @@
 %%INCLUDE:part-defs.svg.html%%
 <div class="wrap">
   <header class="top">
-    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span>eleven guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
+    <div class="plate"><span class="rivet" aria-hidden="true"></span><span><b>Install</b></span><span>Part guides</span><span id="pg-count">twelve guides, drawn step by step</span><span class="rivet" aria-hidden="true"></span></div>
     <h1>Part Guides</h1>
-    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the pump's thermal fuse, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
-    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#pf">Pump fuse</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
+    <p class="lede">The thermocouple, the pressure sensor, the resettable fuse, the pump's thermal fuse, the OPV on a US Evo Pro or E24, the wires themselves, the SSR and the switches, then the screen housing, the ToFnLED, firmware updates and the hardware scales, each drawn step by step. Tap a step to watch it, or step through with the arrows. The runbook has the same work in order with everything else.</p>
+    <nav class="pg-jump" aria-label="Guides on this page"><a class="chip" href="#tc">Thermocouple</a><a class="chip" href="#ps">Pressure sensor</a><a class="chip" href="#fuse">Resettable fuse</a><a class="chip" href="#pf">Pump fuse</a><a class="chip" href="#opv" data-when="opv9">OPV</a><a class="chip" href="#wire">Making the wires</a><a class="chip" href="#ssr">SSR</a><a class="chip" href="#sw">Switches</a><a class="chip" href="#scr">Screen</a><a class="chip" href="#tof">ToFnLED</a><a class="chip" href="#fw">Firmware</a><a class="chip" href="#scl">Scales</a><a class="chip" href="#shl" data-when="shelly">Shelly</a></nav>
   </header>
 
   <div class="warn"><strong>Cord out, boiler cold</strong><p>Unplug the machine and let the boiler cool before you open it. The drawings show what your hands do, not to scale; steps with a photo in the official guide link to it.</p></div>
@@ -94,6 +94,28 @@
       <div class="pg-figcol">
         <div class="pg-vars" role="group" aria-label="Keep the stock fuse or fit a new one"></div>
         <figure class="pg-fig">%%INCLUDE:part-pf.svg.html%%
+          <div class="pg-ctl"><button type="button" class="pg-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pg-pos" aria-live="polite"></span><button type="button" class="pg-next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="pg-again" aria-label="Play this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+        </figure>
+        <p class="pg-now" aria-hidden="true"></p>
+      </div>
+      <ol class="pg-steps"></ol>
+    </div>
+  </section>
+
+  <section class="block" id="opv" aria-labelledby="h-opv" data-when="opv9">
+    <div class="sec-h"><h2 id="h-opv">OPV: 9 bar up to 10 to 12</h2><span class="sum">120 V Evo Pro and E24 · new spring or washers</span></div>
+    <p class="pg-where" id="pg-opv-where"></p>
+    <div class="pg-note"><p><b>Two ways, from the official guide.</b> The official <a href="https://gaggiuino.github.io/#/guides/machine-specific-guide?id=_10-12-bar-opv">machine-specific guide</a> gives both: a new 12 bar spring, or M3 washers that press the 9 bar spring harder. It gives the washer counts and the test, and links <a href="https://www.youtube.com/watch?v=Kyjpe3SdSsE">a short video</a> for opening the valve, without written steps. So how to open it (the tube's end out of the tank, the 10 mm spanner, the rubber seal left in place) follows two community guides, <a href="https://tomscoffeecorner.com/gaggia-classic-pro-9-bar-mod/">Tom's Coffee Corner</a> (Classic Pro) and <a href="https://coffeeblog.co.uk/gaggia-classic-opv-mod">Coffee Kev</a> (Gaggia Classic), and the steps say which.</p></div>
+    <div class="pg-meta">
+      <div><span class="k">You need</span>
+        <ul data-pv="spring"><li>A 12 bar OPV spring for the Gaggia Classic Pro: the official guide links <a href="https://www.etsy.com/listing/1556589768/12-bar-opv-spring-for-gaggia-classic-pro">one on Etsy</a> for the US</li><li>A 10 mm spanner</li><li>A towel and a cup</li></ul>
+        <ul data-pv="wash"><li>3 or 4 M3 washers, 300-series stainless steel, 6.9 to 7.1 mm across, 0.5 to 0.8 mm thick, and a spare or two: the official guide links <a href="https://www.homedepot.com/p/Everbilt-3-mm-Stainless-Steel-Metric-Flat-Washer-4-Piece-842358/204994885">a Home Depot pack of 4</a>, so get two</li><li>A 10 mm spanner</li><li>A towel and a cup</li></ul></div>
+      <div><span class="k">What it does</span><p>The over-pressure valve (OPV) caps the pump's pressure: as the pressure nears its spring's setting it starts to open and sends water back to the tank (a 9 bar spring might start at about 8.2 bar, the official guide says). Gaggiuino can't see it open, so it has to sit at least 1 bar above every pressure you'll profile. Most people want 9 bar profiles available, so the official guide wants it at 10 to 12, and a US Evo Pro or E24 ships at 9. The official guide lists only those two; on any other model, the Phase 5 test shows where yours sits (a used machine may have had a 9 bar spring fitted).</p></div>
+    </div>
+    <div class="pg" id="pg-opv-g">
+      <div class="pg-figcol">
+        <div class="pg-vars" role="group" aria-label="New spring or washers"></div>
+        <figure class="pg-fig">%%INCLUDE:part-opv.svg.html%%
           <div class="pg-ctl"><button type="button" class="pg-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="pg-pos" aria-live="polite"></span><button type="button" class="pg-next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="pg-again" aria-label="Play this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
         </figure>
         <p class="pg-now" aria-hidden="true"></p>

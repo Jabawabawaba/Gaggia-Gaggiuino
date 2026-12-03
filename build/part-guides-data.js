@@ -334,6 +334,50 @@
       ]
     }};
 
+
+  /* the OPV: a US Evo Pro or E24's 9 bar valve up to 10 to 12 bar. Opening it follows the community guides (Tom's Coffee
+     Corner, Coffee Kev); what goes in, and the test, follow the official machine-specific guide and the Gen 3 manual */
+  var OPVOFF=[['Official guide: 10-12 bar OPV','https://gaggiuino.github.io/#/guides/machine-specific-guide?id=_10-12-bar-opv']];
+  var OPVVID=[['Official video: opening the OPV (YouTube)','https://www.youtube.com/watch?v=Kyjpe3SdSsE']];
+  var OPVPH='https://github.com/GAGGIUINO/gaggiuino.github.io/assets/117388662/69a9cfbf-e2bc-4868-9f57-f510457fa61b';
+  var OPVA=[
+    {t:'Cold, cord out, top off',d:'Pull the cord out at both ends and let the machine cool right down: opened hot, the valve can spray very hot pressurized water (Coffee Kev\'s warning; Tom\'s Coffee Corner says to make sure the system isn\'t pressurized). Undo the two screws on top and lift the top cover off; if an earth wire is plugged on underneath, photograph it and pull it off first, as the runbook\'s first Phase 2 step shows.',
+     a:[],links:[['Runbook: unplug and take the top off','runbook.html#p2a']]},
+    {t:'Find the OPV',d:'On the Pro family it\'s a black valve screwed onto the top of the pump, with a brass fitting on its end and a thin tube from that fitting down into the water tank (Gaggia doesn\'t describe the E24\'s; expect the same). Its spring holds a rubber seal shut; as the pressure nears the spring\'s setting, the seal starts to lift and water goes back to the tank. A US Evo Pro or E24 comes with a 9 bar spring, and the official guide wants 10 to 12 bar for Gaggiuino, at least 1 bar above the highest pressure you\'ll profile, because Gaggiuino can\'t tell when the valve starts to open.',
+     a:[['ring',{o:1},0,400]],links:OPVOFF},
+    {t:'Tube out, towel under',d:'Lay a towel under the valve. The return tube runs from the brass fitting down through a hole into the water tank: pull its end up out through the hole and drain it into a cup. Leave the tube on the fitting: both community guides only pull its end out of the tank.',
+     a:[['ring',{o:0},0,300],['towel',{o:1},200,400],['tubeT',{o:0},400,300],['cup',{o:1},500,400],['cupT',{o:1},700,300]],loop:['drain']},
+    {t:'Unscrew the end fitting',d:'Turn the brass fitting anticlockwise with a 10 mm spanner, the size both community guides give: check yours fits snugly before you lean on it. A little water runs out onto the towel (Coffee Kev). The official guide links a short video of this on a Classic Pro or Evo.',
+     a:[['tube',{o:0},0,400],['cup',{o:0},0,400],['cupT',{o:0},0,300],['spn',{o:1},200,300],['loose',{o:1},350,300],['nut',{x:14},800,1600],['spn',{x:14},800,1600]],loop:['undo','drip'],links:OPVVID},
+    {t:'Lift it out',d:'Draw the fitting out, with the tube still on it. The spring comes with it, poking out of its end (Coffee Kev). Inside, the rubber seal sits on the valve\'s seat (Tom\'s Coffee Corner calls it the rubber knob): it usually stays put, so don\'t let it drop out.',
+     a:[['spn',{o:0},0,300],['loose',{o:0},0,300],['nut',{x:64},200,1000],['s9',{x:64},400,900],['s9T',{x:64},400,900],['plgT',{o:1},1300,400],['nutT',{o:1},1300,300]]}
+  ];
+  var OPVB=function(w){return [
+    {t:'Screw it back in',d:'Start the fitting by hand so its thread catches straight, then snug it with the spanner. Neither community guide says how tight: snug it, don\'t force it. The runbook\'s leak check in Phase 5 looks at it again.',
+     a:(w?[['s9',{x:0},0,900],['s9T',{x:0},0,900],['wsh',{x:8.4},0,900],['wshT',{o:0},0,300]]:[['s12',{x:0},0,900],['s12T',{x:0},0,900]])
+       .concat([['plgT',{o:0},0,300],['nutT',{o:0},0,300],['nut',{x:14},200,900],['spn',{o:1},1100,300],['snug',{o:1},1100,300],['nut',{x:0},1400,1300],['spn',{x:0},1400,1300]])
+       /* the washers' extra squeeze: the spring shortens as the fitting comes home */
+       .concat(w?[['s9',{x:-4.2,sx:.895},1800,900],['wsh',{x:0},1800,900]]:[]),loop:['tight']},
+    {t:'Tube back in the tank',d:'Feed the tube\'s end back down through its hole into the tank, as it was. Take the towel away and dry any drips, so a new one is easy to spot later.',
+     a:[['spn',{o:0},0,300],['snug',{o:0},0,300],['tube',{o:1},300,600],['tubeT',{o:1},700,300],['towel',{o:0},900,300]]},
+    {t:'Test it once Gaggiuino runs',d:['This waits for Phase 5, with the machine closed up: put a blank basket in and run [UT] Test OPV, as the official Gen 3 manual says. It passes at a peak of 10.5 to 13 bar, with water moving through the OPV tube: that\'s the runbook\'s pass mark. The official OPV guide aims the valve itself at 10 to 12 bar, so a peak from 10.5 to 12 meets both. The fitting gets its leak check afterwards, unplugged and cool, with the runbook\'s other joints.',
+        w?'Below 10.5: switch off, unplug, let it cool and add one more washer, as the runbook\'s next step says, then rerun the Covers on checks before it goes back on mains. Above 13: brew off, and post the reading in your help thread before you pull a shot, as the runbook says.':'Outside 10.5 to 13: brew off, and post the reading in your help thread before you pull a shot, as the runbook says. To open the valve again, unplug it and let it cool first, and rerun the Covers on checks before it goes back on mains.'],
+     a:[['gauge',{o:1},0,400],['ndl',{r:186},400,1600],['ok',{o:1},2100,300]],count:['gv',0,11,' bar',400,1600],links:[['Runbook: [UT] Test OPV','runbook.html#p5i'],['Runbook: leak check','runbook.html#p5k']].concat(OPVOFF)}
+  ]};
+  var OPVBASE={ring:{o:0},plgT:{o:0},nutT:{o:0,x:64},cup:{o:0},cupT:{o:0},towel:{o:0},spn:{o:0},loose:{o:0},snug:{o:0},gauge:{o:0},ndl:{r:0},ok:{o:0}};
+  function opvBase(extra){var b={};for(var k in OPVBASE)b[k]=OPVBASE[k];for(var j in extra)b[j]=extra[j];return b}
+  G.opv={vars:[{k:'spring',l:'New 12 bar spring'},{k:'wash',l:'Washers on the 9 bar spring'}],def:function(){return 'spring'},svg:'pg-opv',
+    base:{spring:opvBase({s12:{o:0,x:64,y:-70},s12T:{o:0,x:64}}),wash:opvBase({wsh:{o:0,x:64,y:-60},wshT:{o:0,x:64}})},
+    steps:{
+      spring:OPVA.concat([
+        {t:'Swap the spring',d:'Take the 9 bar spring out and put the 12 bar spring in its place, the same way round; keep the old one as a spare. The official guide links one from Etsy for the US, and one from Shades of Coffee in the UK (11.5 bar, going by its link).',
+         a:[['plgT',{o:0},0,300],['s9',{y:-70,o:0},0,900],['s9T',{o:0},0,200],['s12',{o:1},700,300],['s12',{y:0},700,900],['s12T',{o:1},1500,300]],links:OPVOFF}
+      ]).concat(OPVB(false)),
+      wash:OPVA.concat([
+        {t:'Add the washers',d:'The official guide\'s other way: keep the 9 bar spring and add M3 washers that squeeze it harder. 4 if they\'re 0.5 mm thick, 3 if 0.8 mm: 300-series stainless steel, 6.9 to 7.1 mm across, with a 3.0 to 3.6 mm hole. The guide shows them in a photo (below) but doesn\'t say in words where they sit. The drawing puts them between the spring and the end fitting: that\'s this site\'s reading, so compare it with the photo before you close the valve. The test after the install says if it needs adjusting.',
+         a:[['plgT',{o:0},0,300],['s9',{x:55.6},0,600],['wsh',{o:1},300,300],['wsh',{y:0},300,900],['wshT',{o:1},1200,300]],ph:OPVPH,links:OPVOFF}
+      ]).concat(OPVB(true))
+    }};
   /* the ToFnLED */
   G.tof={svg:'pg-tof',
     base:{tofh:{o:0,y:-30},tmag:{o:0,y:-10},tglue:{o:0},film:{o:0},filmL:{o:0},qc:{d:1},pcbT:{o:1},cone:{o:0},glow:{o:0},mtape:{o:0},tT:{o:0},tub:{o:1},fwc:{o:0},lvl:{o:0},cpk:{o:0},wat:{o:1}},

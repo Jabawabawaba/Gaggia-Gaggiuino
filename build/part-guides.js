@@ -177,6 +177,7 @@
           'It fits every Classic and Pro-family model. T-fitting: cut into the line from the pump to the boiler.'],
       fuse:['In the steam thermostat\'s hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.'],
       pf:['Glued to the pump\'s coil, on two thin leads: one to a pump spade, one to neutral.'],
+      opv:['On top of the pump: on the Pro family, a black valve with a brass fitting on its end and a thin tube from it down into the water tank. The official guide lists this job for the 120 V (US) Evo Pro and E24, whose OPV comes set at 9 bar.'],
       wire:['Every new wire in the install, mains and low voltage. Ends near the boiler get bare spades under silicone; the rest can use insulated ones.'],
       ssr:['On the back wall inside the machine, below the funnel piece. It switches the heater; the PCB drives it through J9.'],
       sw:['The brew and steam switches stay on the front panel, but on stock wiring a few connectors move so the PCB can read them.'],
@@ -188,11 +189,14 @@
     for(var k in w){var e=$('pg-'+k+'-where');if(e)e.textContent=T(w[k])}
   }
 
-  var guides={};
+  var guides={},LIST=['tc','ps','fuse','pf','opv','wire','ssr','sw','scr','tof','fw','scl','shl'];
+  /* the plate's count follows Your Gaggia: the OPV guide is only for a US Evo Pro or E24, the Shelly's only once it's chosen */
+  var NUM=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
+  function count(){var e=$('pg-count');if(!e)return;var n=LIST.filter(function(k){var s=$(k);return s&&!s.hidden}).length;e.textContent=(NUM[n]||n)+(n===1?' guide':' guides')+', drawn step by step'}
   function init(){
-    where();
-    ['tc','ps','fuse','pf','wire','ssr','sw','scr','tof','fw','scl','shl'].forEach(function(k){guides[k]=new Guide(k,G[k])});
-    window.addEventListener('gaggia-machine',function(){where();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
+    where();count();setTimeout(count,0);
+    LIST.forEach(function(k){guides[k]=new Guide(k,G[k])});
+    window.addEventListener('gaggia-machine',function(){where();count();for(var k in guides)if(guides[k].root)guides[k].setup(false)});
     window.addEventListener('hashchange',fromHash);fromHash();
   }
   /* links from other pages (the wiring map's back-links): #tc/5 opens step 5, #ssr/CW/3 the Plug-and-Play wiring version's step 3 */
