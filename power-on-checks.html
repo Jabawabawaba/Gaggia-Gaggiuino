@@ -406,7 +406,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: rating-plate header and the unplugged warning, the schematic switcher, a gate readout (ready or not), run picker and meter setup, then eight sections of checks for that schematic. Each check: probe points, switch position, expected reading, the reading you got, and an automatic pass or fail. */
+/* Layout: rating-plate header and the unplugged warning, the schematic switcher, a gate readout (ready or not), run picker and meter setup, the one-at-a-time view on the wiring map, then eight sections of checks for that schematic. Each check: probe points, switch position, expected reading, the reading you got, and an automatic pass or fail. */
 :root{
   --bg:#ECEEF0; --surface:#F9FAFA; --surface-2:#E2E5E8; --ink:#16191C; --muted:#59616A; --line:#CBD0D5;
   --accent:#D98400; --accent-ink:#965300; --accent-soft:#F4E1C0; --on-accent:#1A1206;
@@ -522,6 +522,154 @@ h2{font:600 22px/1.1 var(--f-display);letter-spacing:.05em;text-transform:upperc
 .links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
 .fine{margin:0;font-size:14px;color:var(--muted);max-width:80ch}
 a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
+/* One check at a time: the wiring map with the current check's wire lit and its two probe points marked, the check
+   itself beside it (under it on phones) and the one just done under that. checks-guide.js. */
+:root{--pcb:#E8EFE8;--w-lmp:#8A8F96;--w-l:#B03A2E;--w-h:#C77800;--w-n:#2F5FB3;--w-e:#2D7A4C;--w-lv:#7046B8;--w-lvg:#59616A;--w-s:#1F7F86;--w-opt:#8A6D3B}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pcb:#17201A;--w-lmp:#A9B0B8;--w-l:#F0735F;--w-h:#F2A33A;--w-n:#79A6F2;--w-e:#63C08A;--w-lv:#B595F2;--w-lvg:#9BA2AA;--w-s:#5CC3C9;--w-opt:#D2B27A}}
+:root[data-theme="dark"]{--pcb:#17201A;--w-lmp:#A9B0B8;--w-l:#F0735F;--w-h:#F2A33A;--w-n:#79A6F2;--w-e:#63C08A;--w-lv:#B595F2;--w-lvg:#9BA2AA;--w-s:#5CC3C9;--w-opt:#D2B27A}
+.dia text{fill:var(--ink)}
+.dia .box{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.dia rect.opt{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+.dia .inner{fill:none;stroke:var(--line);stroke-width:1}
+.dia .pcb{fill:var(--pcb);stroke:var(--ink);stroke-width:1.5}
+.dia .sp{fill:var(--surface-2);stroke:var(--muted);stroke-width:1}
+.dia .sp-idle{opacity:.45}
+.dia .term{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.2}
+.dia .div{stroke:var(--line);stroke-width:1}
+.dia .elem{fill:none;stroke:var(--muted);stroke-width:1.5}
+.dia .fuse{fill:var(--accent-soft);stroke:var(--accent-ink);stroke-width:1}
+.dia .hdr{fill:var(--surface);stroke:var(--muted);stroke-width:1}
+.dia .hdr-opt{stroke-dasharray:3 3;opacity:.6}
+.dia .pin{fill:var(--ink)}
+.dia .j2back{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:2 2}
+.dia .lead{fill:none;stroke:var(--muted);stroke-width:2}
+.dia .splice{fill:var(--ink)}
+.dia .flag{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.2}
+.dia .flagt{font:700 11px var(--f-mono)}
+.dia .phit{fill:transparent;cursor:pointer}
+.dia .part{transition:opacity .15s}
+.dia .part.idle{opacity:.45}
+.dia .nm{font:600 13px var(--f-body)}
+.dia .t{font:500 12px var(--f-body)}
+.dia .tiny{font:500 10.5px var(--f-body);fill:var(--muted)}
+.dia .tiny.ring{paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
+.dia .pinl{font:500 10.5px var(--f-mono)}
+.dia .jn{font:700 12px var(--f-mono)}
+.dia .stk{fill:none;stroke:var(--muted);stroke-width:2;opacity:.7;transition:opacity .15s}
+.dia .stk.moved{stroke-dasharray:4 4;opacity:.55}
+.dia .wire{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:opacity .15s}
+.dia .case,.dia .halo,.dia .flow{fill:none;stroke:transparent;stroke-linejoin:round;stroke-linecap:round}
+.dia .halo{stroke-width:12}
+.dia .hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer;pointer-events:stroke}
+.dia .s-L .wire{stroke:var(--w-l);stroke-width:4}
+.dia .s-H .wire{stroke:var(--w-h);stroke-width:4}
+.dia .s-N .wire{stroke:var(--w-n);stroke-width:4}
+.dia .s-E .wire{stroke:var(--w-e);stroke-width:3.5;stroke-dasharray:9 5}
+.dia .s-LV .wire{stroke:var(--w-lv)}
+.dia .s-LVG .wire{stroke:var(--w-lvg);stroke-dasharray:5 3}
+.dia .s-S .wire{stroke:var(--w-s)}
+.dia .s-LMP .wire{stroke:var(--w-lmp);stroke-width:2}
+.dia .fsp{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.3}
+.dia .fspl{stroke:var(--ink);stroke-width:1}
+.dia .run.opt .wire{stroke-dasharray:6 5}
+.dia.wcol .run .wire{stroke:var(--wc)}
+.dia.wcol .run .case{stroke:var(--ink);stroke-width:6.5;opacity:.55}
+.dia.wcol .s-LV .case,.dia.wcol .s-LVG .case,.dia.wcol .s-S .case{stroke-width:4}
+.dia .tag{cursor:pointer;transition:opacity .15s}
+.dia .tag rect{fill:var(--surface);stroke-width:1.5}
+.dia .tag text{font:700 10.5px var(--f-mono);fill:var(--ink)}
+.dia .tag.s-L rect{stroke:var(--w-l)}.dia .tag.s-H rect{stroke:var(--w-h)}.dia .tag.s-N rect{stroke:var(--w-n)}.dia .tag.s-E rect{stroke:var(--w-e)}
+.dia .tag.s-LV rect{stroke:var(--w-lv)}.dia .tag.s-LVG rect{stroke:var(--w-lvg)}.dia .tag.s-S rect{stroke:var(--w-s)}
+.dia .tag.opt rect{stroke-dasharray:3 2}
+.dia.dim .run.off,.dia.dim .tag.off{opacity:.1}
+.dia.dim .stk{opacity:.18}.dia.dim .stk.on{opacity:.8}
+.dia.dim .part.off{opacity:.3}
+.dia .run.sel .halo{stroke:var(--accent-soft)}
+.dia .part.sel .phit{fill:var(--accent-soft);opacity:.55;stroke:var(--accent);stroke-width:2}
+.dia .tag.sel rect{fill:var(--accent);stroke:var(--accent)}
+.dia .tag.sel text{fill:var(--on-accent)}
+.dia .run.sel .flow{stroke:var(--surface);stroke-width:2;stroke-dasharray:3 14;animation:wflow 1.1s linear infinite}
+@keyframes wflow{to{stroke-dashoffset:-17}}
+@media (prefers-reduced-motion:reduce){.dia .run.sel .flow{animation:none;stroke:transparent}.dia .part,.dia .wire,.dia .tag,.dia .stk{transition:none}}
+.guide{margin-top:26px;scroll-margin-top:84px}
+@media (min-width:1100px){.guide{--gw:min(1320px,calc(100vw - 48px));width:var(--gw);margin-left:calc((100% - var(--gw)) / 2)}}
+.g-head{border-bottom:2px solid var(--ink);padding-bottom:6px}
+.g-lede{margin:8px 0 0;color:var(--muted);font-size:15px;max-width:88ch}
+.g-grid{display:grid;gap:14px 20px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1100px){.g-grid{grid-template-columns:minmax(0,1fr) minmax(340px,400px);align-items:start}}
+.g-mapcol{min-width:0}
+.g-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:8px}
+.gseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.gseg button{appearance:none;border:0;background:none;padding:7px 14px;font:600 13.5px var(--f-body);cursor:pointer;min-height:36px;color:var(--ink)}
+.gseg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.g-open{font-size:14px}
+.g-map{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;aspect-ratio:14 / 9;display:grid}
+@media (max-width:700px){.g-map{aspect-ratio:4 / 3}}
+.g-map .dia{display:block;width:100%;height:100%;min-width:0;user-select:none;-webkit-user-select:none}
+.g-map .dia .hit,.g-map .dia .phit,.g-map .dia .tag{cursor:default;pointer-events:none}
+.g-nomap{margin:auto;padding:20px;color:var(--muted);font-size:15px;text-align:center;max-width:46ch}
+.g-cap{margin:8px 0 0;font-size:14px;color:var(--muted);min-height:1.5em}
+.g-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.g-key span{display:inline-flex;align-items:center;gap:6px}
+.g-dash{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px dashed var(--muted);flex:none}
+.pbk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 12.5px/1 var(--f-mono);font-style:normal;flex:none}
+.pbk.a{background:var(--accent);color:var(--on-accent)}
+.pbk.b{background:var(--ink);color:var(--bg)}
+/* a check with no single wire: everything steps back a little so the two points stand out */
+.dia.gsoft .run .wire,.dia.gsoft .run .case,.dia.gsoft .tag{opacity:.3}
+.dia.gsoft .stk{opacity:.2}
+.dia.gsoft .part.off{opacity:.4}
+.dia .probes{pointer-events:none}
+.dia .pb-lead{stroke:var(--ink);opacity:.75}
+.dia .pb-halo{fill:none;stroke:var(--surface)}
+.dia .pb-ring,.dia .pb-pulse{fill:none}
+.dia .pb-a .pb-ring,.dia .pb-a .pb-pulse{stroke:var(--accent)}
+.dia .pb-b .pb-ring,.dia .pb-b .pb-pulse{stroke:var(--ink)}
+.dia .pb-pulse{transform-box:fill-box;transform-origin:center;animation:gpulse 1.7s ease-out infinite}
+@keyframes gpulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.7);opacity:0}}
+.dia .pb-badge{stroke:var(--surface)}
+.dia .pb-a .pb-badge{fill:var(--accent)}
+.dia .pb-b .pb-badge{fill:var(--ink)}
+.dia .pb-let{font-family:var(--f-mono);font-weight:700}
+.dia .pb-a .pb-let{fill:var(--on-accent)}
+.dia .pb-b .pb-let{fill:var(--bg)}
+.dia .pb-name{font-family:var(--f-body);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-linejoin:round}
+.g-side{display:grid;gap:12px;min-width:0}
+.g-now{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface);padding:14px 16px;display:grid;gap:8px;position:relative;overflow:hidden}
+.g-now[data-r="pass"]{border-left-color:var(--good)}
+.g-now[data-r="fail"]{border-left-color:var(--bad)}
+.gn-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.gn-pos{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gn-sec{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.gn-sec.new{background:var(--accent-soft);color:var(--accent-ink);padding:3px 7px;border-radius:4px}
+.gn-intro{margin:0;font-size:14px;color:var(--muted)}
+.gn-title{font-weight:600;font-size:19px;line-height:1.3}
+.gn-probes{list-style:none;margin:2px 0;padding:0;display:grid;gap:6px}
+.gn-probes li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;font-size:15.5px;font-weight:500}
+.gn-gone{color:var(--muted);font-weight:400}
+.gn-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.gn-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.gbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;font:600 14px var(--f-body);cursor:pointer}
+.gbtn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gbtn[disabled]{opacity:.45;cursor:default}
+.gn-inlist{font-size:13.5px;margin-left:auto}
+.gn-fails{display:grid;gap:6px}
+.gn-fails .gbtn{border-radius:10px;text-align:left}
+.g-now.going::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--good);transform-origin:left;animation:ggo 1.3s linear both}
+.g-now.going.quick::after{animation-duration:.52s}
+@keyframes ggo{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.g-prev{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 16px;display:grid;gap:4px}
+.gp-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.gp-t{font-weight:600;font-size:15px;min-width:0}
+.gp-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.gp-read{font:500 14px var(--f-mono)}
+.g-autol{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.g-autol input{width:18px;height:18px;accent-color:var(--accent)}
+.gin{animation:gin .32s ease both}
+@keyframes gin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dia .pb-pulse{animation:none;opacity:0}.gin{animation:none}.g-now.going::after{animation:none}}
+.gomap{margin-left:4px;font-size:13.5px;padding:0}
+.noguide .gomap{display:none}
 /* The schematic switcher shared by the wiring, cut list and wire label pages (see wiring-core.js). */
 .vbox{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 18px}
 .vbox .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
@@ -1090,7 +1238,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
   @page{margin:12mm 11mm}
   body{background:#fff;color:#000;font-size:10pt;line-height:1.3}
   .wrap{max-width:none;padding:0}
-  .lede,.bar,.runrow,.i-side,.foot,[data-print],.fix,.maplk{display:none!important}
+  .lede,.bar,.runrow,.i-side,.foot,[data-print],.fix,.maplk,.guide,.gomap{display:none!important}
   .print-only{display:block}
   #print-for{display:block;font-size:10pt}
   h1{font-size:22pt}
@@ -1256,6 +1404,29 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="f"><label class="k" for="leads">Meter leads touched together</label><span class="unitbox"><input id="leads" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.2"><span>Ω</span></span><small>Subtracted from the "under 1 Ω" checks.</small></div>
       <div class="f"><label class="k" for="watts">Heater power, from the rating plate</label><span class="unitbox"><input id="watts" type="number" inputmode="numeric" min="100" step="10" placeholder="e.g. 1350"><span>W</span></span><small id="watts-s">Sets the expected heater resistance.</small></div>
       <div class="f"><label class="k" for="volts">Rated voltage</label><span class="unitbox"><input id="volts" type="number" inputmode="numeric" min="100" step="1" placeholder="120/230"><span>V</span></span><small id="volts-s">From the same plate: 120 V in North America, 230 V in most other places.</small></div>
+    </div>
+  </section>
+
+  <section class="guide" id="guide" aria-labelledby="guide-h">
+    <div class="g-head">
+      <h2 id="guide-h">One check at a time</h2>
+      <p class="g-lede">The map lights the wire each check reads through and marks where the meter's two probes go. Enter a reading that passes and the next check comes up, with the one you just did under it. The full list below stays in step, so you can use either.</p>
+    </div>
+    <div class="g-grid">
+      <div class="g-mapcol">
+        <div class="g-tools">
+          <div class="gseg" role="group" aria-label="How much of the map to show"><button type="button" data-gzoom="1" aria-pressed="true">This check</button><button type="button" data-gzoom="0" aria-pressed="false">Whole map</button></div>
+          <a class="g-open" id="g-open" href="wiring.html">Open it on the wiring page</a>
+        </div>
+        <div class="g-map" id="g-map"><p class="g-nomap">Loading the map…</p></div>
+        <p class="g-cap" id="g-cap" aria-live="polite"></p>
+        <p class="g-key"><span><i class="pbk a">A</i><i class="pbk b">B</i> where the two probes go, either way round unless the check says both ways</span><span><i class="g-dash"></i> beside a part, not an exact spot</span></p>
+      </div>
+      <div class="g-side">
+        <div class="g-now" id="g-now" aria-live="polite"></div>
+        <div class="g-prev" id="g-prev" hidden></div>
+        <label class="g-autol"><input type="checkbox" id="g-auto" checked> Move on by itself when a check passes</label>
+      </div>
     </div>
   </section>
 
@@ -1490,7 +1661,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   function E(v){return v.path==='CW'?'layer:E':null}
   var MAPS={a3:'',a4:E,b1:E,b2:E,b3:E,b5:E,b7:'run:TC',
     c1:'part:boiler',c2:'part:boiler',c3:'part:boiler',c4:'part:pump',c5:'part:pump',c6:'part:sol',c7:'run:TC',c8:function(v){return v.path==='SI'?'runs:3,P':'part:pump'},
-    d3:'short:J7',d4:'short:J7',d5:'short:J12',d6:'short:J13',
+    d3:'short:J7',d4:'short:J7',d5:rs([/J12 P/]),d6:rs([/J13 3/]),
     e1:rs([/^Socket L → (Power sw 5|On\/Off 7)/,/^(Power sw 4|On\/Off P) → SSR load R/,/^J11 L → SSR load R/]),e2:rs([/^Socket L → (Power sw 5|On\/Off 7)/,/^(Power sw 4|On\/Off P) → SSR load R/,/^J11 L → SSR load R/]),
     e3:rs([/^N1a \(pump fuse\) → /]),e4:rs([/^SSR load L → Fuse/,/^Fuse left →/]),
     e5:rs([/^BN2 splice → Socket N/,/^Element (TR|BR) → BN2/]),e6:rs([/J13 3$/]),e7:rs([/J12 P$/]),e8:rs([/^BN2 splice → Valve N/,/^BN2 splice → Socket N/]),
@@ -2638,7 +2809,7 @@ var RBF=(function(){
     }
     return '<div class="item" id="'+it.id+'" data-item="'+it.id+'" data-r="'+(res||'')+'">'+
       '<div class="i-main"><div class="i-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+(val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
-      '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-exp="'+it.id+'">'+esc(expText(it,r))+'</span>':'')+mapLink(it)+'</div></div>'+
+      '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-exp="'+it.id+'">'+esc(expText(it,r))+'</span>':'')+'<button type="button" class="linkbtn gomap" data-gmap="'+it.id+'">Check it on the map</button>'+mapLink(it)+'</div></div>'+
       '<div class="i-side">'+side+'</div>'+
       '<div class="pline print-only" data-pline="'+it.id+'">'+plineHtml(it,r)+'</div>'+
       '<p class="fix" data-fix="'+it.id+'"'+(res==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p></div>';
@@ -2663,6 +2834,7 @@ var RBF=(function(){
     }).join('');
     RBF.mount($('sections'));
     update();
+    if(GD)GD.sync(true);
   }
   /* the tally the runbook reads to tick Pass the power-on checks and the Covers on step (progress-store.js): the newest
      run, for your own schematic, whichever run or schematic is on screen here; nothing until Your Gaggia names one */
@@ -2702,6 +2874,7 @@ var RBF=(function(){
     var e=expectedR(r);$('watts-s').textContent=e?('Expected heater resistance: about '+e.toFixed(1)+' Ω'+(r.volts?'':' at '+profVolts()+' V')+'.'+(r.watts>=1400&&profVolts()===120?' A 1425 W label includes the 55 W pump; try 1370 W for the heater.':'')):'Sets the expected heater resistance. '+wattsHint();
     var pv=profVolts();$('volts').placeholder=pv?String(pv):'120/230';
     var pf=$('print-for');if(pf){pf.textContent='For '+vlabel(curKey())+'. Run: '+run().label+(run().created?', '+run().created:'')+'. Checked by: ______________'}
+    if(GD)GD.sync(false);
   }
   window.addEventListener('gaggia-machine',function(){override=null;renderAll()});
 
@@ -2750,6 +2923,7 @@ var RBF=(function(){
   });
   sec.addEventListener('change',function(e){var id=e.target.getAttribute('data-u');if(id)setVal(id,{u:e.target.value})});
   sec.addEventListener('click',function(e){
+    var gm=e.target.closest('[data-gmap]');if(gm){GD.show(gm.getAttribute('data-gmap'));return}
     var b=e.target.closest('[data-ol]');
     if(b){var id=b.getAttribute('data-ol'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));
       var inp=$('v-'+id),u=$('u-'+id);if(inp){inp.disabled=on;if(on)inp.value=''}if(u)u.disabled=on;
@@ -2772,6 +2946,448 @@ var RBF=(function(){
     var id=state.cur;state.runs=state.runs.filter(function(x){return x.id!==id});state.cur=state.runs[state.runs.length-1].id;
     state.updatedAt=Date.now();saveLocal();renderAll();scheduleSave();
   });
+
+  /* Where the meter's two probes go for each power-on check, on that schematic's wiring map (checks-guide.js draws
+     them; t-probes.js tests them against the circuit model in flow-model.js).
+     PROBES[id](v, M) -> {a:[point], b:[point], lit:target}. v is the schematic (wiring-data.json), M its map data
+     (wiring-maps.json: tp = where each terminal sits, rt = the two terminals each run lands on).
+     A point is a terminal on the drawing, {t, n, s}, or a spot the drawing doesn't show, {off:1, near, at, n, s}:
+     n is its full name for the check's card, s the short label on the map, near the part it's marked beside.
+     Several points on one side are probed in turn. lit, when given, replaces the check's entry in checks-map.js as the
+     wires or part to light. Every point follows its check's own title and text; the comments say where a terminal
+     that the text doesn't name outright comes from. */
+  var PROBES=(function(){
+    function T(t,n,s){return {t:t,n:n,s:s||n}}
+    function O(near,at,n,s){return {off:1,near:near,at:at,n:n,s:s||n}}
+    /* the terminal a run lands on: the first run whose name matches, end 0 (frm) or 1 (to) */
+    function rte(v,M,re,i){for(var k=0;k<v.runs.length;k++){var r=v.runs[k];if(re.test(r.short||'')&&M.rt[r.id])return M.rt[r.id][i]}return null}
+    /* that end's own label on Plug-and-Play wiring (L3b, N1d, P1a): r.lab */
+    function lab(v,re,i){for(var k=0;k<v.runs.length;k++){var r=v.runs[k];if(re.test(r.short||''))return (r.lab&&r.lab[i])||''}return ''}
+    var POS={TL:'top-left',TR:'top-right',BL:'bottom-left',BR:'bottom-right'};
+    function el(t,what,l){var k=String(t||'').slice(2);return T(t,what+(l?', the one '+l+' is on':'')+' ('+POS[k]+' on the drawing)','Element '+k)}
+    var IL=T('sock:L','Inlet L pin','Inlet L'),IN=T('sock:N','Inlet N pin','Inlet N'),IE=T('sock:G','Inlet earth pin','Inlet earth'),
+      J7G=T('J7:GND','J7 GND pin','J7 GND'),J10=T('J10:N','PCB J10 spade (N)','J10'),J11=T('J11:L','PCB J11 spade (L)','J11'),
+      J12=T('J12:P','PCB J12 spade (P)','J12'),J13=T('J13:3','PCB J13 spade (3)','J13'),
+      /* section f: the J7 and J9 plugs are off the board, and the plug's pins are probed */
+      P7B=T('J7:B','B pin of the unplugged J7 plug','J7 B'),P7S=T('J7:S','S pin of the unplugged J7 plug','J7 S'),P7G=T('J7:GND','GND pin of the unplugged J7 plug','J7 GND'),
+      SHO=T('sh:O','Shelly O terminal','Shelly O'),
+      FRAME=O('chassis','c','Bare chassis metal: a screw head or a scratch-free bare spot on the frame','Bare frame metal'),
+      BODY=O('boiler','c','Boiler body, bare metal','Boiler body'),
+      STL=O('pcb','b','ST-Link GND pin (or the screen cable\'s GND pin, if no ST-Link is fitted)','ST-Link GND');
+    function AB(a,b,lit){var o={a:[].concat(a),b:[].concat(b)};if(lit!=null)o.lit=lit;return o}
+    function pair(a,b,lit){return function(){return AB(a,b,lit)}}
+    function sbScrew(v,M){return T(M.rt.Sb[0],'The SSR load screw with wire Sb','SSR screw, Sb')}
+    var each7='Each pin of the unplugged J7 plug in turn';
+    return {
+      /* ---- earth ---- */
+      b1:pair(IE,FRAME),
+      b2:pair(IE,T('b:gnd','Boiler earth spade','Boiler earth')),
+      b3:pair(IE,T('sol:gnd','Valve earth spade','Valve earth')),
+      b4:pair(IE,O('boiler','b','Group head, where the portafilter locks in','Group head')),
+      b5:pair(IE,T('cup','The spade on the cup warmer\'s earth wire, with the plate lifted off','Cup warmer earth wire')),
+      b6:pair(IE,J7G),
+      b7:pair(T('J4:+','Either thermocouple wire, unclamped from J4','Thermocouple wire'),BODY),
+      /* ---- components ---- */
+      /* one element is the top pair or the bottom pair of pins on every drawing. At 230 V the two are in series: the
+         link is TL to BR on the Plug-and-Play drawing (run B1a-B1b) and TL to BL on the Classic's stock drawing
+         (factory wire F7), so the two pins left over are read. */
+      c1:function(v,M){
+        if(v.volts!==230)return AB(el('b:TL','One terminal of an element'),el('b:TR','The same element\'s other terminal'),'part:boiler');
+        var k=v.path==='CW'?['b:BL','b:TR']:['b:TR','b:BR'];
+        return AB(el(k[0],'An element terminal the short link isn\'t on'),el(k[1],'The other terminal the short link isn\'t on'),'part:boiler');
+      },
+      c2:pair(T('b:TL','Either element terminal','Element terminal'),BODY,'part:boiler'),
+      c3:function(v){return v.path==='CW'?AB(T('rf:L','The resettable fuse\'s spade with L3a','Fuse, L3a'),T('rf:R','The resettable fuse\'s spade with L2c','Fuse, L2c'),'part:rf')
+        :AB(T('b:fuseL','One end of the boiler\'s thermal fuse','Fuse end'),T('b:fuseR','The fuse\'s other end','Fuse end'),'part:boiler')},
+      c4:function(v){
+        if(v.path!=='CW')return AB(T('pf:in','One lead of the pump\'s thermal fuse','Pump fuse lead'),T('pf:out','The fuse\'s other lead','Pump fuse lead'),'part:pump');
+        if(v.fam==='GCP')return AB(T('pump:B','P2a, on the pump\'s second spade','P2a'),T('n1a:fuse','P2b, where it plugs into N1a','P2b'),'runs:PF-P2a,PF-P2b');
+        return AB(T('pump:B','The pump\'s second spade','Pump spade'),T('pf:tab','The tab N1a sits on','N1a tab'),'part:pump');
+      },
+      c5:pair(T('pump:A','One pump terminal, its lead off','Pump terminal'),T('pump:B','The other pump terminal, its lead off','Pump terminal'),'part:pump'),
+      c6:pair(T('sol:L','One valve coil spade, its lead off','Valve coil spade'),T('sol:R','The other valve coil spade, its lead off','Valve coil spade'),'part:sol'),
+      c7:pair(T('J4:+','One thermocouple wire, unclamped from J4','Thermocouple wire'),T('J4:−','The other thermocouple wire','Thermocouple wire'),'run:TC'),
+      /* ---- shorts ---- */
+      d1:pair(IL,IE),d2:pair(IN,IE),d3:pair(IL,J7G),d4:pair(IN,J7G),d5:pair(J12,IE),d6:pair(J13,IE),d7:pair(IL,IN),
+      d8:pair(SHO,IE),d9:pair(SHO,J7G),d10:pair(SHO,IN),
+      /* ---- paths, Plug-and-Play wiring: the element, valve and pump ends are the ones the named runs land on ---- */
+      e1:pair(IL,J11),e2:pair(IL,J11),e3:pair(IN,J10),
+      e4:function(v,M){return AB(T('ssr:L','The SSR load-side screw that holds L2a','SSR screw, L2a'),el(rte(v,M,/^Fuse left →/,1),'An element terminal on the fuse side',lab(v,/^Fuse left →/,1)))},
+      e5:function(v,M){return AB(IN,el(rte(v,M,/^Element (TR|BR) → BN2/,0),'An element terminal on the neutral side',lab(v,/^Element (TR|BR) → BN2/,0)))},
+      e6:function(v,M){return AB(J13,T(rte(v,M,/J13 3$/,0),'The valve coil spade V1a is on','Valve spade, V1a'))},
+      e7:function(v,M){return AB(J12,T(rte(v,M,/J12 P$/,0),'The pump terminal P1a is on','Pump terminal, P1a'))},
+      e8:function(v,M){return AB(T(rte(v,M,/^BN2 splice → Valve N/,1),'The valve\'s other spade, with N1f','Valve spade, N1f'),IN)},
+      /* the pump's other terminal: the spade the fuse's lead is on (run PF-P2a on the Pro family) */
+      e9:pair(T('pump:B','The pump\'s other terminal, the one its fuse\'s lead is on','Pump terminal'),IN),
+      e30:pair(IL,T('sh:L','Shelly L terminal','Shelly L')),e31:pair(SHO,J11),e32:pair(IL,J11),
+      e33:pair(IL,T('sh:SW','Shelly SW terminal','Shelly SW')),e34:pair(IL,T('sh:SW','Shelly SW terminal','Shelly SW')),e35:pair(IN,T('sh:N','Shelly N terminal','Shelly N')),
+      /* ---- paths, stock wiring, Pro family. From the factory wires (factory-data.json): after the 184 °C fuse, line
+         reaches element pins TR and BR (F12, F13); Pb is the pump end of the grey wire to the valve's right spade
+         (F34); the valve's orange wire is on its left spade (F22). ---- */
+      e11:pair(IL,J11),e12:pair(IL,J11),e13:pair(IN,J10),e14:pair(IN,J10),
+      e15:function(v,M){return AB(IN,sbScrew(v,M))},
+      e16:pair(IL,el('b:TR','An element terminal on the fuse side: top-right or bottom-right')),
+      e17:pair(J13,T('sol:R','The valve coil spade on Pb\'s wire (the right spade on the drawing)','Valve spade, Pb\'s wire')),
+      e18:function(v,M){return AB(J12,T(M.rt.P[1],'The pump terminal Pb came off, where wire P is now','Pump terminal, P'))},
+      e19:pair(T('sol:L','The valve spade with the orange wire (the left spade on the drawing)','Valve spade, orange'),IN),
+      /* ---- paths, stock wiring, original Classic. The valve's feed (orange at 120 V, light blue at 230 V) is on its
+         left spade (F18, F17); its right spade is the neutral one. ---- */
+      e21:pair(IL,J11),e22:pair(IL,J11),e23:pair(IN,J10),
+      e24:function(v,M){return AB(IL,sbScrew(v,M))},
+      e25:function(v){return v.volts===230?AB(IN,el('b:TR','The top-right element terminal')):AB(IN,el('b:BL','The bottom-left element terminal'))},
+      e26:function(v){return AB(J13,T('sol:L','The valve coil spade on the '+(v.volts===230?'light blue':'orange')+' wire (the left spade on the drawing)','Valve spade, '+(v.volts===230?'light blue':'orange')))},
+      e27:function(v,M){return AB(J12,T(M.rt.P[1],'The pump terminal Pb came off, where wire P is now','Pump terminal, P'))},
+      e28:pair(T('sol:R','The valve\'s right spade','Valve right spade'),IN),
+      /* ---- low-voltage inputs: plugs off, the plug's pins ---- */
+      f1:pair(P7B,P7G),f2:pair(P7B,P7G),f3:pair(P7S,P7G),f4:pair(P7S,P7G),
+      f5:pair(T('J9:R1','R1 pin of the unplugged J9 plug','J9 R1'),T('ssr:+','SSR + control terminal','SSR +')),
+      f6:pair(T('J9:GND','GND pin of the unplugged J9 plug','J9 GND'),T('ssr:-','SSR − control terminal','SSR −')),
+      f7:function(){return {a:[P7B,P7S,P7G],b:[FRAME],an:each7}},
+      f8:function(v){return {a:[P7B,P7S,P7G],b:v.shelly?[IL,SHO,IN]:[IL,IN],an:each7,bn:v.shelly?'Inlet L, then the Shelly\'s O terminal, then inlet N':'Inlet L, then inlet N'}},
+      f9:function(v){return {a:[P7B,P7S,P7G],b:v.shelly?[IL,SHO,IN]:[IL,IN],an:each7,bn:v.shelly?'Inlet L, then the Shelly\'s O terminal, then inlet N':'Inlet L, then inlet N'}},
+      /* ---- covers on ---- */
+      h2:pair(IE,O('cup','c','A bare spot on the cup warmer plate, away from its screws','Cup warmer plate')),
+      h3:pair(IL,IE),h4:pair(IN,IE),h5:pair(IE,STL),
+      h6:function(){return {a:[IL,IN],b:[STL],an:'Inlet L, then inlet N'}},
+      h7:function(){return {a:[SHO],b:[IE,STL],bn:'Inlet earth, then the ST-Link GND pin'}}
+    };
+  })();
+
+  /* One check at a time, on the wiring map. The map for the schematic on show lights the wire the current check reads
+     through and marks where the two probes go (checks-probes.js); a passing reading brings up the next check and
+     moves the one just done under it. It reads and writes the same run as the list below, through setVal(), so the
+     two always agree. The drawing and its terminal positions come from cmap/<schematic>.js (site.py files_cmap),
+     fetched when first needed; without it the card still works and the map says why it's missing. */
+  var GD=(function(){
+    var KEYG='gaggia-checks-guide-v1',VCM='b294a50a54',NS='http://www.w3.org/2000/svg',WHOLE=[0,0,1400,900];
+    var box=$('guide'),mapEl=$('g-map'),nowEl=$('g-now'),prevEl=$('g-prev'),capEl=$('g-cap');
+    /* a standalone copy of this page has no map files beside it: the list works alone there */
+    if(!VCM){box.hidden=true;document.documentElement.classList.add('noguide');return {sync:function(){},show:function(){},cur:function(){return null}}}
+    var cur=null,prev=null,seenSec=null,started=false,opt={auto:true,zoom:true},advT=null,mapKey=null,mapTof=null,svg=null,M=null,
+      loading={},missing={},vb=null,raf=null,lastPts=[];
+    try{var o0=JSON.parse(localStorage.getItem(KEYG)||'null');if(o0){if(o0.auto===false)opt.auto=false;if(o0.zoom===false)opt.zoom=false}}catch(e){}
+    function save(){try{localStorage.setItem(KEYG,JSON.stringify(opt))}catch(e){}}
+    function still(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
+    function list(){var a=[];SECTIONS.forEach(function(s){s.items.filter(vis).forEach(function(it){a.push({it:it,sec:s})})});return a}
+    function res(it){return result(it,run())}
+    function find(L,id){for(var i=0;i<L.length;i++)if(L[i].it.id===id)return i;return -1}
+    /* the next check with no result yet, looking on from one and around to the start */
+    function nextTodo(L,from){var i=find(L,from),n=L.length;for(var k=1;k<=n;k++){var x=L[((i+k)%n+n)%n];if(x.it.id!==from&&res(x.it)==null)return x.it.id}return null}
+    function first(L){var i;for(i=0;i<L.length;i++)if(res(L[i].it)==null)return L[i].it.id;for(i=0;i<L.length;i++)if(res(L[i].it)==='fail')return L[i].it.id;return null}
+
+    /* ---------- what a check shows on the map ---------- */
+    function probes(it){var f=PROBES[it.id];if(!f||!M)return null;try{return f(V(),M)}catch(e){return null}}
+    function target(it,p){var t=p&&p.lit!=null?p.lit:(it.id in MAPS?MAPS[it.id]:'');if(typeof t==='function')t=t(V());return t||''}
+    function q1(sel){return svg.querySelector(sel)}
+    function attr(s){return String(s).replace(/["\\]/g,'\\$&')}
+    function hasRun(id){return !!q1('.run[data-run="'+attr(id)+'"]')}
+    function hasPart(id){return !!q1('.part[data-part="'+attr(id)+'"]')}
+    /* the same targets a link to the wiring page takes (maplink.js): runs to light, parts to outline */
+    function lit(t){
+      var R={},P={},v=V();
+      String(t||'').split(';').forEach(function(x){
+        var i=x.indexOf(':');if(i<0)return;var k=x.slice(0,i),a=x.slice(i+1);
+        if(k==='run')a.split('|').some(function(id){if(hasRun(id)){R[id]=1;return true}return false});
+        else if(k==='runs')a.split(',').forEach(function(id){if(hasRun(id))R[id]=1});
+        else if(k==='short')a.split(',').forEach(function(pre){v.runs.forEach(function(r){if(r.short&&r.short.indexOf(pre)===0&&hasRun(r.id))R[r.id]=1})});
+        else if(k==='part')a.split('|').some(function(id){if(hasPart(id)){P[id]=1;return true}return false});
+        else if(k==='layer'){var cls=a==='lv'?['s-LV','s-LVG','s-S']:a==='line'?['s-L','s-H']:['s-'+a];
+          Array.prototype.forEach.call(svg.querySelectorAll('.run'),function(g){if(cls.some(function(c){return g.classList.contains(c)}))R[g.getAttribute('data-run')]=1})}
+      });
+      return {runs:R,parts:P};
+    }
+    function partBox(id){var r=id&&q1('.part[data-part="'+attr(id)+'"] .phit');if(!r)return null;return {x:+r.getAttribute('x'),y:+r.getAttribute('y'),w:+r.getAttribute('width'),h:+r.getAttribute('height')}}
+    /* where a point sits on this drawing: [x, y, the side its wire leaves from, its part], or null when it isn't drawn */
+    function where(q){
+      if(!q.off){var t=M.tp[q.t];return t?[t[0],t[1],t[2],t[3]]:null}
+      var b=partBox(q.near);if(!b)return null;
+      return [b.x+b.w/2,q.at==='b'?b.y+b.h:q.at==='t'?b.y:b.y+b.h/2,null,q.near];
+    }
+    function points(p){var a=[];if(p)[['a',p.a],['b',p.b]].forEach(function(s){(s[1]||[]).forEach(function(q){var w=where(q);if(w)a.push({k:s[0],q:q,x:w[0],y:w[1],d:w[2],part:w[3]})})});return a}
+    function drawn(q){return !!(svg&&M&&where(q))}
+
+    /* ---------- the drawing ---------- */
+    function fail(k){missing[k]=1;if(curKey()===k){mapEl.innerHTML='<p class="g-nomap">The map for this schematic didn\'t load, so the checks carry on without it. Reload the page to try again, or open the <a href="'+esc(mapHref('',{v:k}))+'">wiring page</a>.</p>';svg=null;M=null;mapKey=null;render(false)}}
+    function fetchMap(k){
+      if(loading[k]||missing[k])return;loading[k]=1;
+      var s=document.createElement('script');s.src='cmap/'+k+'.js?v='+VCM;s.async=true;
+      s.onload=function(){loading[k]=0;if(!(window.GCM&&window.GCM[k]))return fail(k);if(curKey()===k)sync(true)};
+      s.onerror=function(){loading[k]=0;fail(k)};
+      document.head.appendChild(s);
+    }
+    function mount(k,tof){
+      M=window.GCM[k];mapEl.innerHTML=M.svg;svg=mapEl.querySelector('svg');mapKey=k;mapTof=tof;vb=null;
+      /* the map only shows here: nothing on it is a tap target, and the optional ToFnLED shows once it's ticked in Your Gaggia */
+      Array.prototype.forEach.call(svg.querySelectorAll('.jhit'),function(n){n.parentNode.removeChild(n)});
+      if(!tof)Array.prototype.forEach.call(svg.querySelectorAll('[data-run="TOF"],[data-part="tof"],.j2bits'),function(n){n.parentNode.removeChild(n)});
+      var ti=svg.querySelector('title');if(ti)ti.textContent='Wiring map, '+vlabel(k)+': the wire this check tests and where the two probes go.';
+      var g=document.createElementNS(NS,'g');g.setAttribute('class','probes');svg.appendChild(g);
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+    }
+    function ensureMap(){
+      var k=curKey(),tof=!!(GM()&&GM().tof&&GM().tof());
+      if(svg&&mapKey===k&&mapTof===tof)return true;
+      if(window.GCM&&window.GCM[k]){mount(k,tof);return true}
+      if(mapKey!==k){svg=null;M=null;mapKey=null;if(!missing[k])mapEl.innerHTML='<p class="g-nomap">Loading the map…</p>'}
+      fetchMap(k);return false;
+    }
+    function el(name,cls,at){var n=document.createElementNS(NS,name);if(cls)n.setAttribute('class',cls);Object.keys(at||{}).forEach(function(k){n.setAttribute(k,at[k])});return n}
+    /* the part of the drawing a check is about: its points, the wires it lights and the parts it outlines */
+    function region(pts,t){
+      var b=null;function add(x0,y0,x1,y1){b=b?[Math.min(b[0],x0),Math.min(b[1],y0),Math.max(b[2],x1),Math.max(b[3],y1)]:[x0,y0,x1,y1]}
+      pts.forEach(function(p){add(p.x-78,p.y-64,p.x+78,p.y+64);var r=partBox(p.part);if(r&&r.w*r.h<=52000)add(r.x,r.y,r.x+r.w,r.y+r.h)});
+      Object.keys(t.runs).forEach(function(id){var g=q1('.run[data-run="'+attr(id)+'"]');if(!g)return;
+        Array.prototype.forEach.call(g.querySelectorAll('.wire'),function(w){try{var r=w.getBBox();add(r.x,r.y,r.x+r.width,r.y+r.height)}catch(e){}})});
+      Object.keys(t.parts).forEach(function(id){var r=partBox(id);if(r)add(r.x,r.y,r.x+r.w,r.y+r.h)});
+      return b;
+    }
+    function fit(b){
+      var cw=mapEl.clientWidth||600,ch=mapEl.clientHeight||400,A=cw/ch;
+      if(!b||!opt.zoom)return WHOLE;
+      var pad=44,x0=b[0]-pad,y0=b[1]-pad,w=b[2]-b[0]+2*pad,h=b[3]-b[1]+2*pad;
+      if(w<520){x0-=(520-w)/2;w=520}
+      if(h<330){y0-=(330-h)/2;h=330}
+      if(w/h<A){var nw=h*A;x0-=(nw-w)/2;w=nw}else{var nh=w/A;y0-=(nh-h)/2;h=nh}
+      if(w>=1400*.92||h>=900*.92)return WHOLE;
+      x0=Math.max(-30,Math.min(x0,1430-w));y0=Math.max(-24,Math.min(y0,924-h));
+      return [x0,y0,w,h];
+    }
+    function scaleOf(v){var cw=mapEl.clientWidth||600,ch=mapEl.clientHeight||400;return Math.max(v[2]/cw,v[3]/ch)}
+    function setVB(to){
+      if(raf){cancelAnimationFrame(raf);raf=null}
+      var from=vb;vb=to;
+      if(!from||still()||!('requestAnimationFrame' in window)){svg.setAttribute('viewBox',to.join(' '));return}
+      var t0=null,D=380;
+      function step(ts){
+        if(t0==null)t0=ts;var u=Math.min(1,(ts-t0)/D),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+        svg.setAttribute('viewBox',from.map(function(f,i){return (f+(to[i]-f)*e).toFixed(1)}).join(' '));
+        raf=u<1?requestAnimationFrame(step):null;
+      }
+      raf=requestAnimationFrame(step);
+    }
+    /* the two probe markers: a ring on the exact spot, and a lettered badge with a short name set off to one side
+       where it covers nothing else that's marked. Sizes follow the zoom, so they read the same on a phone. */
+    function drawProbes(pts,v){
+      var g=q1('g.probes');while(g.firstChild)g.removeChild(g.firstChild);
+      var s=Math.max(.75,Math.min(3.6,scaleOf(v))),R=7*s,BR=10.5*s,F=12*s,placed=[];
+      function over(r,o){return r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1]}
+      function hit(r){
+        if(r[0]<v[0]+3*s||r[1]<v[1]+3*s||r[2]>v[0]+v[2]-3*s||r[3]>v[1]+v[3]-3*s)return true;
+        return placed.some(function(o){return over(r,o)});
+      }
+      pts.forEach(function(p){placed.push([p.x-R-s,p.y-R-s,p.x+R+s,p.y+R+s])});
+      pts.forEach(function(p){
+        var name=p.q.s,tw=name.length*F*.57+5*s;
+        var base=p.d==='u'?-90:p.d==='d'?90:p.d==='l'?180:p.d==='r'?0:null;
+        /* off the part's corners first (clear of the part and of the wire leaving it), then beside the wire, then over the part */
+        var angs=base==null?[-90,90,0,180,-45,-135,45,135]:[base+45,base-45,base+90,base-90,base+135,base-135,base+180,base];
+        /* the first spot that covers no other marker and stays in view; better still, one that also stays off the
+           part the point is on, so the part's own lettering can still be read */
+        var hb=partBox(p.part),host=hb?[hb.x,hb.y,hb.x+hb.w,hb.y+hb.h]:null,best=null,clear=null,fallback=null;
+        [30,44,60,78,98].some(function(rr){
+          return angs.some(function(a){
+            var c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180),cx=p.x+c*rr*s,cy=p.y+sn*rr*s;
+            return (Math.abs(c)<.3?[1,-1]:[c>0?1:-1]).some(function(side){
+              var r=side>0?[cx-BR-s,cy-BR-s,cx+BR+4*s+tw,cy+BR+s]:[cx-BR-4*s-tw,cy-BR-s,cx+BR+s,cy+BR+s],o={cx:cx,cy:cy,side:side,r:r};
+              if(!fallback)fallback=o;
+              if(hit(r))return false;
+              if(!clear)clear=o;
+              if(host&&over(r,host))return false;
+              best=o;return true;
+            });
+          });
+        });
+        best=best||clear||fallback;placed.push(best.r);
+        var gg=el('g','pb pb-'+p.k+(p.q.off?' pb-off':''));
+        var dx=best.cx-p.x,dy=best.cy-p.y,len=Math.sqrt(dx*dx+dy*dy)||1;
+        gg.appendChild(el('line','pb-lead',{x1:(p.x+dx/len*R).toFixed(1),y1:(p.y+dy/len*R).toFixed(1),x2:best.cx.toFixed(1),y2:best.cy.toFixed(1),'stroke-width':(1.6*s).toFixed(2)}));
+        gg.appendChild(el('circle','pb-pulse',{cx:p.x,cy:p.y,r:R.toFixed(1),'stroke-width':(2*s).toFixed(2)}));
+        gg.appendChild(el('circle','pb-halo',{cx:p.x,cy:p.y,r:R.toFixed(1),'stroke-width':(6*s).toFixed(2)}));
+        var ring=el('circle','pb-ring',{cx:p.x,cy:p.y,r:R.toFixed(1),'stroke-width':(3*s).toFixed(2)});
+        if(p.q.off)ring.setAttribute('stroke-dasharray',(3.2*s).toFixed(1)+' '+(2.4*s).toFixed(1));
+        gg.appendChild(ring);
+        gg.appendChild(el('circle','pb-badge',{cx:best.cx.toFixed(1),cy:best.cy.toFixed(1),r:BR.toFixed(1),'stroke-width':(1.5*s).toFixed(2)}));
+        var lt=el('text','pb-let',{x:best.cx.toFixed(1),y:(best.cy+F*.36).toFixed(1),'text-anchor':'middle','font-size':F.toFixed(1)});lt.textContent=p.k.toUpperCase();gg.appendChild(lt);
+        var nm=el('text','pb-name',{x:(best.cx+best.side*(BR+4*s)).toFixed(1),y:(best.cy+F*.35).toFixed(1),'text-anchor':best.side>0?'start':'end','font-size':F.toFixed(1),'stroke-width':(3.6*s).toFixed(2)});
+        nm.textContent=name;gg.appendChild(nm);
+        g.appendChild(gg);
+      });
+    }
+    function paint(){
+      if(!svg||!M)return;
+      var it=cur&&ITEMS[cur]&&vis(ITEMS[cur])?ITEMS[cur]:null,p=it?probes(it):null,t=it?lit(target(it,p)):{runs:{},parts:{}};
+      var pts=points(p),nr=Object.keys(t.runs).length,np=Object.keys(t.parts).length,on={};
+      Object.keys(t.parts).forEach(function(id){on[id]=1});
+      Object.keys(t.runs).forEach(function(id){(M.ends[id]||[]).forEach(function(pid){on[pid]=1})});
+      pts.forEach(function(q){if(q.part)on[q.part]=1});
+      var focus=!!(nr||np||pts.length);
+      svg.classList.toggle('dim',!!nr);svg.classList.toggle('gsoft',!nr&&focus);
+      Array.prototype.forEach.call(svg.querySelectorAll('.run'),function(g){var id=g.getAttribute('data-run');g.classList.toggle('sel',!!t.runs[id]);g.classList.toggle('off',!!nr&&!t.runs[id])});
+      Array.prototype.forEach.call(svg.querySelectorAll('.tag'),function(g){g.classList.toggle('off',!!nr&&!t.runs[g.getAttribute('data-run')])});
+      Array.prototype.forEach.call(svg.querySelectorAll('.part'),function(g){var id=g.getAttribute('data-part');g.classList.toggle('off',focus&&!on[id]);g.classList.toggle('sel',!!t.parts[id])});
+      Array.prototype.forEach.call(svg.querySelectorAll('.stk'),function(g){g.classList.toggle('on',!!(on[g.getAttribute('data-part')]&&on[g.getAttribute('data-to')]))});
+      var v=fit(focus?region(pts,t):null);
+      lastPts=pts;drawProbes(pts,v);setVB(v);
+      /* what the map is showing, in words */
+      var bits=[];
+      if(!it)bits.push('The whole map.');
+      else{
+        if(nr)bits.push(V().path==='SI'?'The lit wire'+(nr===1?' is':'s are')+' the install\'s part of what this check reads through. A stock-wiring map doesn\'t draw the machine\'s own wires in between.':nr===1?'The lit wire is the one this check reads through.':'The lit wires are the path this check reads through.');
+        else if(pts.length)bits.push('No single wire to light for this check: the two points are what matter.');
+        else if(np)bits.push('The outlined part is the one to look at.');
+        else bits.push('Nothing to mark on the map for this check.');
+        if(pts.some(function(q){return q.q.off}))bits.push('A dashed ring sits beside a part and isn\'t an exact spot.');
+        var gone=[];if(p)(p.a||[]).concat(p.b||[]).forEach(function(q){if(!where(q))gone.push(q.s)});
+        if(gone.length)bits.push('Not on this drawing: '+gone.join(', ').toLowerCase()+'.');
+      }
+      capEl.textContent=bits.join(' ');
+      var lk=$('g-open');if(lk){var tt=it?target(it,p):'';lk.href=mapHref(tt,{v:curKey(),label:it?it.id+': '+val(it.t):''})}
+    }
+
+    /* ---------- the cards ---------- */
+    function reading(it){var v=run().vals[it.id]||{};if(it.type==='check')return '';return v.ol?'OL':(v.v!=null?v.v+' '+(v.u||'Ω'):'')}
+    function side(p,k){
+      var a=p[k]||[],sum=p[k+'n'];
+      var txt=sum||a.map(function(q){return q.n}).join(', then ');
+      var gone=svg&&M?a.filter(function(q){return !where(q)}):[];
+      return '<li><span class="pbk '+k+'" aria-hidden="true">'+k.toUpperCase()+'</span><span><span class="vh">Probe '+k.toUpperCase()+': </span>'+esc(txt)+(gone.length&&gone.length===a.length?' <span class="gn-gone">(not on this drawing)</span>':'')+'</span></li>';
+    }
+    function controls(it){
+      var v=run().vals[it.id]||{},rs=res(it);
+      if(it.type==='check')return '<button type="button" class="pf" data-gpf="'+it.id+'" data-v="pass" aria-pressed="'+(v.m==='pass')+'">Pass</button><button type="button" class="pf" data-gpf="'+it.id+'" data-v="fail" aria-pressed="'+(v.m==='fail')+'">Fail</button>';
+      var u=v.u||'Ω';
+      return '<span class="read"><label class="vh" for="gv-'+it.id+'">Reading for '+esc(val(it.t))+'</label><input id="gv-'+it.id+'" data-gv="'+it.id+'" type="number" inputmode="decimal" min="0" step="any" placeholder="—" value="'+(v.v!=null&&!v.ol?v.v:'')+'"'+(v.ol?' disabled':'')+'>'+
+        '<label class="vh" for="gu-'+it.id+'">Unit</label><select id="gu-'+it.id+'" data-gu="'+it.id+'"'+(v.ol?' disabled':'')+'>'+Object.keys(UNITS).map(function(k){return '<option'+(k===u?' selected':'')+'>'+k+'</option>'}).join('')+'</select></span>'+
+        '<button type="button" class="olbtn" data-gol="'+it.id+'" aria-pressed="'+(!!v.ol)+'">OL</button>'+
+        '<span class="res '+(rs||'')+'" data-gres>'+(rs==='pass'?'Pass':rs==='fail'?'Fail':'—')+'</span>';
+    }
+    function fwd(rs){return rs==='pass'?'Next check':'Skip for now'}
+    function nowHtml(L){
+      var i=find(L,cur);
+      if(i<0){
+        var f=L.filter(function(x){return res(x.it)==='fail'}),todo=L.filter(function(x){return res(x.it)==null}).length;
+        if(!f.length&&!todo)return '<div class="gn-top"><span class="gn-pos">All '+L.length+' checks</span></div><div class="gn-title">Every check passed</div><p class="i-how">Covers on, nothing failed. Plug into a '+esc(outlet())+' and carry on with Phase 5 of the runbook.</p><div class="gn-nav"><button type="button" class="gbtn" data-gnav="last">Back to the last check</button></div>';
+        return '<div class="gn-top"><span class="gn-pos">Nothing left to do first time round</span></div><div class="gn-title">'+f.length+' check'+(f.length===1?'':'s')+' failed</div><p class="i-how">Fix each one, then check it again. The machine stays unplugged until all of them pass.</p><div class="gn-fails">'+f.map(function(x){return '<button type="button" class="gbtn" data-ggo="'+x.it.id+'"><span class="cid">'+x.it.id+'</span>'+esc(val(x.it.t))+'</button>'}).join('')+'</div>';
+      }
+      var x=L[i],it=x.it,s=x.sec,rs=res(it),p=probes(it),isNew=seenSec!==s.id;
+      var tags=(it.tags||[]).map(function(t){return '<span class="tag'+(/ON$/.test(t)?' on':'')+'">'+esc(t)+'</span>'}).join('');
+      return '<div class="gn-top"><span class="gn-pos">Check '+(i+1)+' of '+L.length+'</span><span class="gn-sec'+(isNew?' new':'')+'">'+(isNew&&started?'New section: ':'')+esc(s.name)+'</span></div>'+
+        '<p class="gn-intro">'+esc(val(s.intro))+'</p>'+
+        '<div class="gn-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+
+        (val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
+        (p?'<ul class="gn-probes" aria-label="Where the probes go">'+side(p,'a')+side(p,'b')+'</ul>':'')+
+        '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-gexp>'+esc(expText(it,run()))+'</span>':'')+'</div>'+
+        '<div class="gn-in">'+controls(it)+'</div>'+
+        '<p class="fix" data-gfix'+(rs==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p>'+
+        '<div class="gn-nav"><button type="button" class="gbtn" data-gnav="back"'+(i===0?' disabled':'')+'>Back</button><button type="button" class="gbtn'+(rs==='pass'?' primary':'')+'" data-gnav="fwd">'+fwd(rs)+'</button>'+
+        '<a class="gn-inlist" href="#'+it.id+'" data-ginlist="'+it.id+'">See it in the list</a></div>';
+    }
+    function prevHtml(L){
+      if(!prev||find(L,prev)<0||prev===cur)return '';
+      var it=ITEMS[prev],rs=res(it),rd=reading(it);
+      return '<div class="k">Just checked</div><div class="gp-row"><div class="gp-t"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+
+        '<div class="gp-r">'+(rd?'<span class="gp-read">'+esc(rd)+'</span>':'')+'<span class="res '+(rs||'')+'">'+(rs==='pass'?'Pass':rs==='fail'?'Fail':'—')+'</span><button type="button" class="linkbtn" data-ggo="'+it.id+'">Go back to it</button></div></div>';
+    }
+    function tools(){
+      Array.prototype.forEach.call(box.querySelectorAll('[data-gzoom]'),function(b){b.setAttribute('aria-pressed',String((b.getAttribute('data-gzoom')==='1')===opt.zoom))});
+      var a=$('g-auto');if(a)a.checked=opt.auto;
+    }
+    /* draw the cards afresh; anim plays the hand-over from one check to the next */
+    function render(anim){
+      var L=list(),hadFocus=nowEl.contains(document.activeElement);
+      nowEl.innerHTML=nowHtml(L);prevEl.innerHTML=prevHtml(L);prevEl.hidden=!prevEl.innerHTML;
+      var i=find(L,cur);if(i>=0)seenSec=L[i].sec.id;
+      nowEl.setAttribute('data-r',cur&&ITEMS[cur]?(res(ITEMS[cur])||''):'');
+      if(anim&&!still()){[nowEl,prevEl].forEach(function(n){n.classList.remove('gin');void n.offsetWidth;n.classList.add('gin')})}
+      if(anim&&hadFocus){var f=nowEl.querySelector('[data-gv]:not([disabled]),[data-gpf][data-v="pass"],[data-gnav="fwd"],[data-ggo]');if(f)try{f.focus({preventScroll:true})}catch(e){f.focus()}}
+      tools();
+    }
+    /* a value changed somewhere: bring the card's verdict up to date without rebuilding what's being typed in */
+    function refresh(){
+      var it=cur&&ITEMS[cur];
+      if(!it||!nowEl.querySelector('[data-gnav="fwd"]')){render(false);return}
+      var rs=res(it),v=run().vals[it.id]||{},inside=nowEl.contains(document.activeElement);
+      nowEl.setAttribute('data-r',rs||'');
+      var r=nowEl.querySelector('[data-gres]');if(r){r.className='res '+(rs||'');r.textContent=rs==='pass'?'Pass':rs==='fail'?'Fail':'—'}
+      var fx=nowEl.querySelector('[data-gfix]');if(fx)fx.hidden=!(rs==='fail'&&it.fix);
+      var ex=nowEl.querySelector('[data-gexp]');if(ex)ex.textContent=expText(it,run());
+      var fw=nowEl.querySelector('[data-gnav="fwd"]');if(fw){fw.textContent=fwd(rs);fw.classList.toggle('primary',rs==='pass')}
+      if(!inside){
+        var inp=nowEl.querySelector('[data-gv]'),u=nowEl.querySelector('[data-gu]'),ol=nowEl.querySelector('[data-gol]');
+        if(inp){inp.value=v.v!=null&&!v.ol?v.v:'';inp.disabled=!!v.ol}if(u){u.value=v.u||'Ω';u.disabled=!!v.ol}if(ol)ol.setAttribute('aria-pressed',String(!!v.ol));
+        Array.prototype.forEach.call(nowEl.querySelectorAll('[data-gpf]'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===v.m))});
+      }
+      prevEl.innerHTML=prevHtml(list());prevEl.hidden=!prevEl.innerHTML;
+    }
+    /* the list's own row for a check, after the card changed its value */
+    function rowSync(id){
+      var v=run().vals[id]||{},inp=$('v-'+id),u=$('u-'+id);
+      if(inp){inp.value=v.v!=null&&!v.ol?v.v:'';inp.disabled=!!v.ol}if(u){u.value=v.u||'Ω';u.disabled=!!v.ol}
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ol="'+id+'"]'),function(b){b.setAttribute('aria-pressed',String(!!v.ol))});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pf="'+id+'"]'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===v.m))});
+    }
+
+    /* ---------- moving on ---------- */
+    function go(id,anim){clearTimeout(advT);advT=null;nowEl.classList.remove('going','quick');cur=id;started=true;render(anim);if(ensureMap())paint()}
+    function advance(){
+      var L=list(),from=cur;if(from&&find(L,from)>=0)prev=from;
+      go(nextTodo(L,from),true);
+    }
+    /* after a value went in on the card: a pass moves on by itself, at once for a button and after a pause for typing */
+    function settle(id,quick){
+      clearTimeout(advT);advT=null;nowEl.classList.remove('going','quick');
+      if(!opt.auto||cur!==id||res(ITEMS[id])!=='pass')return;
+      nowEl.classList.add('going');if(quick)nowEl.classList.add('quick');
+      advT=setTimeout(function(){advT=null;nowEl.classList.remove('going','quick');if(cur===id&&res(ITEMS[id])==='pass')advance()},quick?520:1300);
+    }
+    function sync(full){
+      if(full){
+        var L=list();
+        if(!cur||find(L,cur)<0)cur=first(L);
+        if(prev&&find(L,prev)<0)prev=null;
+        render(false);if(ensureMap())paint();
+      }else refresh();
+    }
+
+    box.addEventListener('input',function(e){
+      var id=e.target.getAttribute('data-gv');if(!id)return;
+      var t=e.target.value;
+      if(t==='')setVal(id,{v:null});else{var n=Number(t);if(!isFinite(n)||n<0)return;setVal(id,{v:n,ol:null})}
+      rowSync(id);settle(id,false);
+    });
+    box.addEventListener('change',function(e){
+      var id=e.target.getAttribute('data-gu');if(id){setVal(id,{u:e.target.value});rowSync(id);settle(id,false);return}
+      if(e.target.id==='g-auto'){opt.auto=e.target.checked;save();if(!opt.auto){clearTimeout(advT);advT=null;nowEl.classList.remove('going','quick')}}
+    });
+    box.addEventListener('keydown',function(e){
+      if(e.key!=='Enter'||!e.target.getAttribute||!e.target.getAttribute('data-gv'))return;
+      e.preventDefault();if(cur&&res(ITEMS[cur])==='pass')advance();
+    });
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('[data-gol]');
+      if(b){var id=b.getAttribute('data-gol'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));
+        var inp=$('gv-'+id),u=$('gu-'+id);if(inp){inp.disabled=on;if(on)inp.value=''}if(u)u.disabled=on;
+        setVal(id,on?{ol:true,v:null}:{ol:null});rowSync(id);settle(id,true);return}
+      var pf=e.target.closest('[data-gpf]');
+      if(pf){var pid=pf.getAttribute('data-gpf'),pv=pf.getAttribute('data-v'),c=(run().vals[pid]||{}).m,nx=c===pv?null:pv;
+        Array.prototype.forEach.call(nowEl.querySelectorAll('[data-gpf]'),function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-v')===nx))});
+        setVal(pid,{m:nx});rowSync(pid);settle(pid,true);return}
+      var nv=e.target.closest('[data-gnav]');
+      if(nv){var L=list(),i=find(L,cur),k=nv.getAttribute('data-gnav');
+        if(k==='back'&&i>0)go(L[i-1].it.id,true);
+        else if(k==='fwd')advance();
+        else if(k==='last'&&L.length)go(L[L.length-1].it.id,true);
+        return}
+      var gg=e.target.closest('[data-ggo]');if(gg){go(gg.getAttribute('data-ggo'),true);return}
+      var z=e.target.closest('[data-gzoom]');if(z){opt.zoom=z.getAttribute('data-gzoom')==='1';save();tools();paint();return}
+      var il=e.target.closest('[data-ginlist]');
+      if(il){e.preventDefault();var row=$(il.getAttribute('data-ginlist'));if(row){row.scrollIntoView({block:'center',behavior:still()?'auto':'smooth'});row.classList.add('hit');setTimeout(function(){row.classList.remove('hit')},2600)}}
+    });
+    var rz=null;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(svg)paint()},160)});
+    /* from the list: bring a check up on the map */
+    function show(id){if(!ITEMS[id]||!vis(ITEMS[id]))return;go(id,true);box.scrollIntoView({block:'start',behavior:still()?'auto':'smooth'})}
+    return {sync:sync,show:show,cur:function(){return cur}};
+  })();
 
   state=loadLocal()||defaults();
   renderAll();setStatus('loading');
