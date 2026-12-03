@@ -206,6 +206,8 @@
   <section class="block" id="tof" aria-labelledby="h-tof">
     <div class="sec-h"><h2 id="h-tof">ToFnLED</h2><span class="sum">optional · tank level and light</span></div>
     <p class="pg-where" id="pg-tof-where"></p>
+    <p class="pg-note" data-when="!tof">Fitting one? <button type="button" class="chip" data-setmachine="tof:yes">Add the ToFnLED to Your Gaggia</button> to put its cable on your wiring map and its steps in your runbook.</p>
+    <p class="pg-note" data-when="tof">The ToFnLED is ticked in Your Gaggia, so its cable is on your wiring map and its steps are in your runbook (Phase 4 and Phase 6).</p>
     <div class="pg-meta">
       <div><span class="k">You need</span><ul><li>The ToFnLED board (NCP5623 or PCA9632 LED controller)</li><li>A Qwiic cable (JST-SH, 4-pin), 250 mm or more</li><li>The printed housing, two 5 × 1 mm disc magnets and super glue (or 80 °C double-sided tape)</li><li>Optional: a 6 mm barbed T to join the tank tubes</li></ul></div>
       <div><span class="k">What it does</span><p>A time-of-flight sensor measures the distance down to the water, so the screen shows the tank level, and an RGB LED lights the tank. It talks to the PCB over I2C on J2.</p></div>
