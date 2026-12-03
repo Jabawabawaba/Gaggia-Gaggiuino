@@ -294,10 +294,11 @@ def screen(m, x0, y0):
 
 def tofnled(m, x0, y0):
     """the optional ToFnLED (tank level and light): its Qwiic cable plugs into J2, on the PCB's back"""
-    s = box(x0, y0, 152, 64, "opt", 8) + text(x0 + 76, y0 + 26, "ToFnLED, optional", "nm") + text(x0 + 76, y0 + 42, "above the water tank", "tiny")
-    s += pin(x0 + 76, y0 + 64)
-    m.t("tof", x0 + 76, y0 + 64, "d", "tof")
-    m.part("tof", "ToFnLED (optional)", s, (x0, y0, x0 + 152, y0 + 64),
+    s = box(x0, y0, 152, 76, "opt", 8) + text(x0 + 76, y0 + 24, "ToFnLED, optional", "nm") + text(x0 + 76, y0 + 40, "above the water tank", "tiny")
+    s += text(x0 + 76, y0 + 56, "cable to J2, on the PCB's back", "tiny")
+    s += pin(x0 + 76, y0 + 76)
+    m.t("tof", x0 + 76, y0 + 76, "d", "tof")
+    m.part("tof", "ToFnLED (optional)", s, (x0, y0, x0 + 152, y0 + 76),
            note="Optional: tank level and tank light. A ready-made Qwiic cable (JST-SH, 4-pin, 250 mm or more) from J2, the Qwiic I2C socket on the PCB, down the gap on the right side of the machine to the board in its housing above the water tank. Nothing to cut or crimp.")
 
 
@@ -329,7 +330,8 @@ def pcb(m, x0=1176, y0=296):
         m.t(f"J1:{lab}", x, y0, "u", "pcb")
     s += text(x0 + 168, y0 + 22, "J1", "jn", "start")
     # J2, the Qwiic I2C socket for the optional ToFnLED, sits on the board's back: drawn at the top-left corner
-    s += '<g class="j2bits">' + pin(x0 + 12, y0) + text(x0 + 12, y0 + 18, "J2", "pinl") + '</g>'
+    s += ('<g class="j2bits">' + f'<circle cx="{x0 + 12}" cy="{y0}" r="7" class="j2back"/>' + pin(x0 + 12, y0)
+          + text(x0 + 12, y0 + 18, "J2", "pinl") + '<title>J2, the Qwiic I2C socket, is on the back of the PCB</title></g>')
     m.t("J2:Q", x0 + 12, y0, "u", "pcb")
     s += f'<rect x="{x0 + 4}" y="{y0 + 362}" width="44" height="22" rx="3" class="hdr hdr-opt"/>' + text(x0 + 60, y0 + 377, "J8", "jn", "start") + text(x0 + 92, y0 + 377, "Scales, optional", "tiny", "start")
     # tap targets: a socket and its label light every run on it (wiring-map.js pickJ)

@@ -389,7 +389,7 @@ def build(fam, volts, shelly=False):
             pcb.append(box((x + dx * (n - 1) / 2, y + dy * (n - 1) / 2, fz2 + 2.5), (w, h, 5), "cream", j=J))
         m.jsock[J] = V(x + dx * (n - 1) / 2, y + dy * (n - 1) / 2, fz2 + (9 if mains else 6))
         for i, pn in enumerate(pins):
-            m.t(f"{J}:{pn}", (x + dx * i, y + dy * i, fz2 + (8 if mains else 5)), Z, "pcb", f"{J} {pn}", ("RR",), lead=10 if mains else 8)
+            m.t(f"{J}:{pn}", (x + dx * i, y + dy * i, fz2 + (8 if mains else 5)), Z, "pcb", "J2, on the back" if J == "J2" else f"{J} {pn}", ("RR",), lead=10 if mains else 8)
     m.part("pcb", "Gaggiuino PCB", pcb, lp=(qx, qy + 40, qz + 6), short="PCB")
     # ----- pressure sensor, behind the boiler by the pump hose; its cable end
     sx2, sy2, sz2 = 36.0, 26.0, -12.0

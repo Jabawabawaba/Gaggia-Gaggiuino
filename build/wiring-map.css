@@ -38,6 +38,7 @@
 .dia .hdr{fill:var(--surface);stroke:var(--muted);stroke-width:1}
 .dia .hdr-opt{stroke-dasharray:3 3;opacity:.6}
 .dia .pin{fill:var(--ink)}
+.dia .j2back{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:2 2}
 .dia .lead{fill:none;stroke:var(--muted);stroke-width:2}
 .dia .splice{fill:var(--ink)}
 .dia .flag{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.2}
