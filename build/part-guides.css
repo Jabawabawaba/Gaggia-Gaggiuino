@@ -310,3 +310,5 @@
 .pg-fig .gnum{font:600 9px var(--f-mono);fill:#3E454C}
 .pg-fig .needle{stroke:#C8392C;stroke-width:2.6;stroke-linecap:round}
 .pg-fig text.acct{fill:var(--accent)}
+.pg-fig .opvb{fill:#30353B;stroke:#14181D;stroke-width:1.2}
+.pg-fig .cupl{fill:none;stroke:#59616A;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
