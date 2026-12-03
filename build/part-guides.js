@@ -177,7 +177,7 @@
           'It fits every Classic and Pro-family model. T-fitting: cut into the line from the pump to the boiler.'],
       fuse:['In the steam thermostat\'s hole in the top of the boiler, in place of the stock 184 °C one-shot fuse.'],
       pf:['Glued to the pump\'s coil, on two thin leads: one to a pump spade, one to neutral.'],
-      opv:['On top of the pump: the black valve with a brass fitting on its end and a thin tube from it down into the water tank. Only a 120 V (US) Evo Pro or E24 needs this, since its OPV comes set at 9 bar.'],
+      opv:['On top of the pump: on the Pro family, a black valve with a brass fitting on its end and a thin tube from it down into the water tank. The official guide lists this job for the 120 V (US) Evo Pro and E24, whose OPV comes set at 9 bar.'],
       wire:['Every new wire in the install, mains and low voltage. Ends near the boiler get bare spades under silicone; the rest can use insulated ones.'],
       ssr:['On the back wall inside the machine, below the funnel piece. It switches the heater; the PCB drives it through J9.'],
       sw:['The brew and steam switches stay on the front panel, but on stock wiring a few connectors move so the PCB can read them.'],

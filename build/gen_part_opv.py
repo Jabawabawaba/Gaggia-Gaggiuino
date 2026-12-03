@@ -80,7 +80,7 @@ def main():
     # the rubber seal on its seat (it stays in the valve)
     s.append(f'<rect class="ins-k" x="172" y="{AY - 9}" width="16" height="18" rx="4"/>')
     s.append(g("plgT", f'<path class="dimln" d="M180,{AY - 12} V{AY - 50}"/>' + t(180, AY - 72, "rubber seal:", "cap", "middle")
-               + t(180, AY - 58, "it stays in the valve", "cap", "middle")))
+               + t(180, AY - 58, "it usually stays in the valve", "cap", "middle")))
     # the 9 bar spring, the new 12 bar one and the washers
     s.append(g("s9", spring(188, 268, AY - 8, AY + 8)))
     s.append(g("s9T", t(228, AY + 46, "9 bar spring", "lbl", "middle")))
