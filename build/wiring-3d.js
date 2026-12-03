@@ -1,7 +1,8 @@
 /* ---------- the 3D wiring view ----------
-   Written to be shared by both sites' wiring pages (the Silvia's port is still to come): nothing in here knows one
-   machine from another, so keep the copies identical. Loaded only when a reader switches the map to 3D, after the
-   three.js bundle (window.THREE3D) and the model (window.WM3D, from wiring_3d.py).
+   Shared by both sites' wiring pages, the Gaggia's and the Silvia's: nothing in here knows one machine from another,
+   so keep the two copies identical. It reads either site's drawing: a part is a .part group (the Gaggia's) or an .ap
+   group with its tap area in .phits (the Silvia's). Loaded only when a reader switches the map to 3D, after the
+   three.js bundle (window.THREE3D) and the model (window.WM3D, from that site's wiring_3d.py).
 
    The 2D map stays the one source of truth. It is still in the page, out of sight, and every button, list and link
    works on it exactly as before; this file only mirrors what it shows. W3D.mirror() reads the SVG (which runs and
@@ -164,7 +165,7 @@ window.W3D = (function () {
     }
 
     /* ----- wires ----- */
-    var SYS_R = { L: 1.45, H: 1.45, N: 1.45, E: 1.35, LV: 1.0, LVG: 1.0, S: 1.2, LMP: 1.1, STK: 1.0 };
+    var SYS_R = { L: 1.45, H: 1.45, N: 1.45, E: 1.35, LV: 1.0, LVG: 1.0, S: 1.2, LMP: 1.1, STK: 1.0, OPT: 1.0 };
     function buildWire(key, w, sys) {
       var pts = w.p.map(v3), curve = new T.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLength();
       var segs = clamp(Math.ceil(len / 3.5), 14, 220), rad = SYS_R[sys] || 1.3, RS = 7;
@@ -340,11 +341,18 @@ window.W3D = (function () {
       camAnim = { t0: performance.now(), d: 520, p0: cam.position.clone(), p1: to, c0: ctl.target.clone(), c1: c.clone() };
       kick();
     }
+    /* a named spot (lib.areas: the whole machine, the switches...), or the whole machine from one side. The side
+       buttons go straight to side(), so an area that shares a side's name (the Gaggia's "front", its switches)
+       doesn't take that side's button over. lib.top: where the view from above centres, when the model gives one */
     var DIRS = { front: [0, .3, 1], back: [0, .3, -1], left: [-1, .3, .04], right: [1, .3, .04], top: [0, 1, .03] };
+    function side(name, instant) {
+      var w = areas.whole || { c: [0, 60, 0], r: 180, dir: [-.55, .62, .78] }, tp = (lib && lib.top) || { c: [0, 75, 0], r: 165 };
+      if (DIRS[name]) frameTo(v3(name === 'top' ? tp.c : w.c), name === 'top' ? tp.r : w.r, v3(DIRS[name]), instant);
+    }
     function view(name, instant) {
-      var a = areas[name], w = areas.whole || { c: [0, 60, 0], r: 180, dir: [-.55, .62, .78] };
+      var a = areas[name];
       if (a) { frameTo(v3(a.c), a.r, v3(a.dir), instant); return; }
-      if (DIRS[name]) frameTo(v3(name === 'top' ? [0, 75, 0] : w.c), name === 'top' ? 165 : w.r, v3(DIRS[name]), instant);
+      side(name, instant);
     }
     function zoom(k) { var d = cam.position.clone().sub(ctl.target), n = clamp(d.length() * k, ctl.minDistance, ctl.maxDistance); cam.position.copy(ctl.target).add(d.setLength(n)); ctl.update(); dirty = true; kick(); }
     /* frame what is picked: the wires, or the part with a little of what is round it */
@@ -438,7 +446,7 @@ window.W3D = (function () {
     /* what shows at this zoom: wire tags once you are in closer than the whole machine (or always, when only some
        wires are lit), terminal names closer still (or for the part that is picked). With only some wires lit, the
        terminal names are the ones those wires land on, at any zoom when the wires are few. */
-    function zlevel() { var d = cam.position.distanceTo(ctl.target); return d < 410 ? 2 : d < 520 ? 1 : 0; }
+    function zlevel() { var d = cam.position.distanceTo(ctl.target) * 152 / ((areas.whole && areas.whole.r) || 152); return d < 410 ? 2 : d < 520 ? 1 : 0; }
     function pins() {
       var z = zlevel(), k; closeWas = z;
       for (var i = 0; i < L.length; i++) {
@@ -581,7 +589,7 @@ window.W3D = (function () {
 
     resize();
     return {
-      setScene: setScene, apply: apply, setTheme: setTheme, view: view, zoom: zoom, fit: fit, frameKeys: frameKeys, resize: resize, canvas: canvas,
+      setScene: setScene, apply: apply, setTheme: setTheme, view: view, side: side, zoom: zoom, fit: fit, frameKeys: frameKeys, resize: resize, canvas: canvas,
       labels: function (on) { labelsOn = !!on; if (state) apply(state); dirty = true; kick(); },
       wake: function () { dirty = true; lastT = 0; resize(); measureAvoid(); kick(); },
       measure: function () { measureAvoid(); kick(); },
@@ -642,8 +650,10 @@ window.W3D = (function () {
       var op = gop(p), col = op > .01 ? rgba(getComputedStyle(p).stroke) : null;
       st.wires['S:' + p.getAttribute('data-part')] = { op: op, col: col ? col.c : null, lit: p.classList.contains('on') };
     });
-    Array.prototype.forEach.call(root.querySelectorAll('.part,.fpart'), function (g) {
-      var id = g.getAttribute('data-part'), cl = g.classList, op = gop(g), o = st.parts[id] || (st.parts[id] = { op: 0, els: [] });
+    /* a part: the Gaggia's .part group, or the Silvia's .ap drawing (whose tap area, in .phits, is the one marked
+       picked); either carries the New hardware, What stays and Electricity flow marks */
+    Array.prototype.forEach.call(root.querySelectorAll('.part,.fpart,.ap[data-ap]'), function (g) {
+      var id = g.getAttribute('data-part') || g.getAttribute('data-ap'), cl = g.classList, op = gop(g), o = st.parts[id] || (st.parts[id] = { op: 0, els: [] });
       o.els.push(g);
       if (op > o.op) o.op = op;
       if (cl.contains('sel')) o.sel = true;
@@ -651,6 +661,7 @@ window.W3D = (function () {
       else if (stw && cl.contains('sp')) o.mark = o.mark || 'stay';
       else if (elec && cl.contains('eon')) o.mark = 'on';
     });
+    Array.prototype.forEach.call(root.querySelectorAll('.phits > .phit[data-part].sel'), function (r) { var o = st.parts[r.getAttribute('data-part')]; if (o) o.sel = true; });
     (cfg.followers || []).forEach(function (f) {
       var best = 0; (st.parts[f.of] ? st.parts[f.of].els : []).forEach(function (g) { var q = g.querySelector(f.q); if (q) best = Math.max(best, gop(q)); });
       if (best > 0) st.parts[f.id] = { op: best, els: [] };
@@ -696,7 +707,8 @@ window.W3D = (function () {
       var r = root(), k = o.key(); if (!r || !k || !data.variants[k]) return;
       view.setScene(k, { brass: !!(o.brass && o.brass()) });
       var lk = data.variants[k].lib, lib = data.lib[lk];
-      if (!followers[lk]) followers[lk] = Object.keys(lib.parts).filter(function (id) { return lib.parts[id].of; }).map(function (id) { return { id: id, of: lib.parts[id].of, q: lib.parts[id].q }; });
+      /* a part with "of" is picked as that part; with "q" too, it shows only while that piece of its drawing does */
+      if (!followers[lk]) followers[lk] = Object.keys(lib.parts).filter(function (id) { return lib.parts[id].of && lib.parts[id].q; }).map(function (id) { return { id: id, of: lib.parts[id].of, q: lib.parts[id].q }; });
       view.apply(mirror(r, { followers: followers[lk] }));
       var al = r.getAttribute('aria-label'); view.canvas.setAttribute('aria-label', '3D model' + (al ? ': ' + al : ' of the wiring') + '. Drag to turn it. The buttons and lists around it pick what it shows.');
     }
@@ -715,7 +727,7 @@ window.W3D = (function () {
         else if (r.classList.contains('stage')) el = r.querySelector((h.set === 'F' ? '.st-fw' : '.st-tw') + ' [data-run="' + q(h.id) + '"]');
         else el = r.querySelector('.run[data-run="' + q(h.id) + '"]');
         if (el && el.querySelector('.hit')) el = el.querySelector('.hit');
-      } else if (h.kind === 'part') { el = r.querySelector('.part[data-part="' + q(h.id) + '"]'); if (el && el.querySelector('.phit')) el = el.querySelector('.phit'); }
+      } else if (h.kind === 'part') { el = r.querySelector('.part[data-part="' + q(h.id) + '"]'); if (el && el.querySelector('.phit')) el = el.querySelector('.phit'); if (!el) el = r.querySelector('.phit[data-part="' + q(h.id) + '"]'); }
       else if (h.kind === 'j') el = r.querySelector('.jhit[data-j="' + q(h.id) + '"]');
       picking = true;
       try { (el || r).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); } finally { picking = false; }
@@ -727,7 +739,7 @@ window.W3D = (function () {
       bar = document.createElement('div'); bar.className = 'm3-ui';
       var ar = lib.areas || {}, h = '<div class="m3-areas" role="group" aria-label="Look at">';
       Object.keys(ar).forEach(function (k) { h += '<button type="button" class="m3b" data-m3v="' + k + '">' + ar[k].n + '</button>'; });
-      h += '</div><div class="m3-bot"><div class="m3-side" role="group" aria-label="Turn the model to">' + [['top', 'Top'], ['front', 'Front'], ['left', 'Left'], ['back', 'Back'], ['right', 'Right']].map(function (x) { return '<button type="button" class="m3b" data-m3v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      h += '</div><div class="m3-bot"><div class="m3-side" role="group" aria-label="Turn the model to">' + [['top', 'Top'], ['front', 'Front'], ['left', 'Left'], ['back', 'Back'], ['right', 'Right']].map(function (x) { return '<button type="button" class="m3b" data-m3s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
       h += '<div class="m3-zoom" role="group" aria-label="Zoom"><button type="button" class="m3b" data-m3l aria-pressed="' + labelsOn + '">Labels</button><button type="button" class="m3b" data-m3f title="Fit what is picked, or the whole machine">Fit</button><button type="button" class="m3b m3sq" data-m3z="1.3" aria-label="Zoom out">−</button><button type="button" class="m3b m3sq" data-m3z="0.77" aria-label="Zoom in">+</button></div></div>';
       bar.innerHTML = h; o.host.appendChild(bar);
       if (view) view.measure();
@@ -735,6 +747,7 @@ window.W3D = (function () {
     o.host.addEventListener('click', function (e) {
       var b = e.target.closest('.m3b'); if (!b) return;
       if (b.hasAttribute('data-m3v')) view.view(b.getAttribute('data-m3v'));
+      else if (b.hasAttribute('data-m3s')) view.side(b.getAttribute('data-m3s'));
       else if (b.hasAttribute('data-m3z')) view.zoom(+b.getAttribute('data-m3z'));
       else if (b.hasAttribute('data-m3f')) view.fit();
       else if (b.hasAttribute('data-m3l')) { labelsOn = !labelsOn; b.setAttribute('aria-pressed', String(labelsOn)); view.labels(labelsOn); }
