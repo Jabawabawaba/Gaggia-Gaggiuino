@@ -60,6 +60,9 @@ window.W3DFilm = (function () {
     function has(id) { var x = STEP[id]; return !!x && ok(x.s.w); }
     function title(id) { var x = STEP[id]; if (!x) return ''; var t = x.s.t; return fill(Array.isArray(t) ? t.map(function (y) { return typeof y === 'string' ? y : y[0]; }).join(' ') : t); }
     function sname(id) { var x = STEP[id]; return x ? 'Phase ' + x.phase + ': ' + title(id) : ''; }
+    /* the step's own summary on the runbook (its d), the first n parts that apply */
+    function summ(id, n) { var x = STEP[id]; if (!x || !x.s.d) return ''; var d = x.s.d; d = Array.isArray(d) ? d.map(item).filter(function (q) { return !!q; }) : [d]; return d.slice(0, n || 9).join(' '); }
+    function sents(s) { return String(s || '').match(/[^.!?]+[.!?]+(\s+|$)/g) || [String(s || '')]; }
     function guide(id) {
       var out = [];
       ((cx.FIG || {})[id] || []).forEach(function (fg) {
@@ -273,6 +276,7 @@ window.W3DFilm = (function () {
     plan.forEach(function (pl) { totalIn += pl.runs.length; });
     if (has('p3d')) defer.TC = 'p3d';
     function runsAt(id) { var out = []; plan.forEach(function (pl) { if (pl.s && pl.s.id === id) pl.runs.forEach(function (r) { if (!inst[r] && (!defer[r] || defer[r] === id)) out.push(r); }); }); if (has(id)) Object.keys(defer).forEach(function (r) { if (defer[r] === id && !inst[r] && out.indexOf(r) < 0 && cx.S.tw[r]) out.push(r); }); return out; }
+    var onTerm = {}, skipConn = {};
     var LOOSE = { sock: 'its socket end goes on once the socket is in the enclosure', pcb: 'its PCB end goes on in the plug-in step', screen: 'its screen end goes on with the screen', cup: 'its cup warmer end goes on with the cover', ssr: 'its SSR end goes on once the SSR is in' };
     function install(id, stepId) {
       var k = 'T:' + id, o = WR[k];
@@ -284,9 +288,17 @@ window.W3DFilm = (function () {
         if (MT[pid]) { loose[i] = true; (waiting[pid] || (waiting[pid] = [])).push({ k: k, end: i }); if (LOOSE[pid] && notes.indexOf(LOOSE[pid]) < 0) notes.push(LOOSE[pid]); }
         else if (P[pid] && (tparts[pid] || fparts[pid])) br.push(pid);
       });
-      var m = '<b>' + esc(id) + '</b> · ' + esc(cx.runText(id) || '') + (notes.length ? '. ' + esc(notes.join('; ').replace(/^./, function (c) { return c.toUpperCase(); })) : '');
+      var same = [false, false];
+      [o.w.a, o.w.b].forEach(function (tn, i) {
+        if (loose[i] || !ckind(tn)) return;
+        var lab = (o.w.lab || [])[i], prev = onTerm[tn];
+        if (prev && (ckind(tn) === 'fork' || (lab && prev.lab === lab))) { same[i] = true; skipConn[k + '|' + i] = 1; notes.push('it shares its ' + (lab && lab !== id ? lab + ' ' : '') + (ckind(tn) === 'fork' ? 'fork' : 'connector') + ' with ' + prev.id + ', already on'); }
+        else onTerm[tn] = { lab: lab, id: id };
+      });
+      var live = ends.indexOf('l4b') >= 0 ? sents(lines('p4i').filter(function (q) { return /L4b stays loose/.test(q); })[0] || '').filter(function (q, i) { return i < 2 && /L4b|live/.test(q); }).join(' ').trim() : '';
+      var m = '<b>' + esc(id) + '</b> · ' + esc(cx.runText(id) || '') + (notes.length ? '. ' + esc(notes.join('; ').replace(/^./, function (c) { return c.toUpperCase(); })) : '') + (live ? '. ' + md(live) : '');
       beat({
-        k: 'In ' + nIn + ' of ' + totalIn + ' · ' + (stepId ? sname(stepId) : 'Also on the map'), m: m, label: id, d: 0, gap: .12,
+        k: 'In ' + nIn + ' of ' + totalIn + ' · ' + (stepId ? sname(stepId) : 'Also on the map'), m: m, label: id, d: live || same[0] || same[1] ? rt(m) : 0, gap: .12,
         shot: function (t0) { look(t0, { keys: [k], parts: br, min: 46, k: 1.22 }); },
         fn: function (t0) {
           var s = t0 + .2, D = clamp(.6 + o.len / 280, .75, 1.45);
@@ -295,11 +307,13 @@ window.W3DFilm = (function () {
           wHl(k, s, D + 1.0);
           [0, 1].forEach(function (i) { wBend(k, i, s, .001, 1, 1); });
           var tA = o.w.a;
-          if (!loose[0] && ckind(tA)) { if (ckind(tA) === 'fork') { sTurn(tA, s - .05, .3, 0, 2.5, 0, 3 * Math.PI); sTurn(tA, s + .6, .45, 2.5, 0, 3 * Math.PI, 0); } wBend(k, 0, s + .2, .35, 1, 0); }
+          if (same[0]) wBend(k, 0, s + .02, .001, 1, 0);
+          else if (!loose[0] && ckind(tA)) { if (ckind(tA) === 'fork') { sTurn(tA, s - .05, .3, 0, 2.5, 0, 3 * Math.PI); sTurn(tA, s + .6, .45, 2.5, 0, 3 * Math.PI, 0); } wBend(k, 0, s + .2, .35, 1, 0); }
           else if (!loose[0]) wBend(k, 0, s + .02, .001, 1, 0);
           wGrow(k, s, D);
           var tB = o.w.b, e = s + D;
-          if (!loose[1] && ckind(tB)) { if (ckind(tB) === 'fork') { sTurn(tB, e - .3, .3, 0, 2.5, 0, 3 * Math.PI); sTurn(tB, e + .35, .45, 2.5, 0, 3 * Math.PI, 0); } wBend(k, 1, e, .35, 1, 0); e += .45; }
+          if (same[1]) wBend(k, 1, e, .001, 1, 0);
+          else if (!loose[1] && ckind(tB)) { if (ckind(tB) === 'fork') { sTurn(tB, e - .3, .3, 0, 2.5, 0, 3 * Math.PI); sTurn(tB, e + .35, .45, 2.5, 0, 3 * Math.PI, 0); } wBend(k, 1, e, .35, 1, 0); e += .45; }
           else if (!loose[1]) wBend(k, 1, e, .001, 1, 0);
           return e + .3;
         }
@@ -310,14 +324,15 @@ window.W3DFilm = (function () {
     function caption(id, shotFn, fnx, d) {
       var g = guide(id), L = lines(id), tw = words(title(id));
       var same = g.length && words(g[0].t).some(function (w) { return tw.indexOf(w) >= 0; });
-      var m = same ? gmain(g[0]) : L.length ? md(L[0]) : g.length ? gmain(g[0]) : md(title(id));
+      var sm = summ(id), m = same ? gmain(g[0]) : sm ? md(sm) : L.length ? md(L[0]) : g.length ? gmain(g[0]) : md(title(id));
       beat({ k: sname(id), m: m, label: title(id), shot: shotFn || function (t0) { area(t0, 'whole'); }, fn: fnx, d: d });
     }
     var whole = function (t0) { area(t0, 'whole'); };
 
     /* ================= Phase 2: open it up ================= */
     var nF = Object.keys(f.runs || {}).length, P2 = sname('p2a') || 'Phase 2', L2 = lines('p2a');
-    beat({ k: 'Out of the box', m: esc('The machine as it comes, closed and plugged in. ' + nF + ' factory wires inside'), label: 'Out of the box', d: 2.2, shot: function (t0) { area(t0, 'low'); } });
+    var prof = (cx.GM && cx.GM.get && cx.GM.get()) || {}, evo = v.fam === 'GCP' && /^(EVO|E24)$/.test(prof.model || '');
+    beat({ k: 'Out of the box', m: esc('The machine as it comes, closed and plugged in. Its factory drawing has ' + nF + ' wires inside.' + (evo ? ' That drawing is of the Classic Pro: an Evo Pro or E24 can have connector blocks and other colors.' : '')), label: 'Out of the box', d: evo ? 3.4 : 2.4, shot: function (t0) { area(t0, 'low'); } });
     beat({
       k: P2, m: md(L2[0] || 'Switch off and unplug.'), label: 'Unplug', shot: function (t0) { area(t0, 'cord'); },
       fn: function (t0) {
@@ -357,15 +372,15 @@ window.W3DFilm = (function () {
       }
     });
     beat({
-      k: P2, m: md(L2[4] || 'Lift out the water funnel.'), label: 'Funnel out', shot: function (t0) { look(t0, { parts: ['x:funnel'], dir: [-.4, .8, .45], k: 1.5, min: 118 }); },
-      fn: function (t0) { pLab('x:funnel', t0, 1.6); pOff('x:funnel', t0 + .4, 1.0, [0, 0, 0], [0, 120, 0]); pOp('x:funnel', t0 + .8, .6, 1, 0); return t0 + 1.6; }
+      k: P2, m: md(L2[4] || 'Lift out the water funnel.'), label: 'Funnel out', shot: function (t0) { area(t0, 'top'); },
+      fn: function (t0) { return t0 + 1; }
     });
     var goIds = (f.go || []).filter(function (id) { return WR['F:' + id]; });
-    beat({ k: 'Inside', m: esc(nF + ' factory wires, as the machine leaves the factory'), label: 'Inside', d: 2.2, shot: whole });
+    beat({ k: 'Inside', m: esc(nF + ' factory wires, as the factory drawing has them'), label: 'Inside', d: 2.2, shot: whole });
     if (SI) {
       var stayIds = (f.stay || []).filter(function (id) { return WR['F:' + id]; });
       beat({
-        k: 'Inside', m: esc('This install moves ' + goIds.length + ' of them. The rest stay, grey from here on'), label: 'What stays', d: 2.4, shot: whole,
+        k: 'Inside', m: esc('This install changes ' + goIds.length + ' of them: a stock connector moves at one end or both. The rest stay, grey from here on'), label: 'What stays', d: 2.8, shot: whole,
         fn: function (t0) { stayIds.forEach(function (id) { wGrey('F:' + id, t0 + .3, .8, .5); }); return t0 + 1.2; }
       });
     }
@@ -390,15 +405,13 @@ window.W3DFilm = (function () {
     /* Plug-and-Play wiring: the old harness comes out here (the runbook's Phase 2), a part of the machine at a time.
        The leads the new harness reuses (the lamps' own, the pump fuse's) are cut free and stay */
     var outs = {}, left = {};
-    function fuseWire(id) { return ((rel[id] || {}).ends || []).some(function (e) { return e.k === 'fuse'; }); }
     function leaves(id, at) {
       (f.ends[id] || []).forEach(function (p) { if (outs[p] && --left[p] === 0) { pOp(p, at, .5, 1, 0); present[p] = false; delete outs[p]; } });
-      if (outs.bfuse && fuseWire(id) && --left.bfuse === 0) { pOp('bfuse', at, .5, 1, 0); present.bfuse = false; delete outs.bfuse; }
     }
     if (!SI) {
       (f.out || []).forEach(function (p) { if (!/^(bt|st)$/.test(p) && present[p]) { outs[p] = 1; left[p] = 0; } });
-      if (P.bfuse && I.p.bfuse > 0 && !drawn(tparts.boiler, '.fuse')) { outs.bfuse = 1; left.bfuse = 0; }
-      goIds.forEach(function (id) { (f.ends[id] || []).forEach(function (p) { if (outs[p]) left[p]++; }); if (outs.bfuse && fuseWire(id)) left.bfuse++; });
+      var fuseOut = !!(P.bfuse && I.p.bfuse > 0 && !drawn(tparts.boiler, '.fuse'));
+      goIds.forEach(function (id) { (f.ends[id] || []).forEach(function (p) { if (outs[p]) left[p]++; }); });
       var kept = goIds.filter(function (id) { return rel[id] && rel[id].nb != null; }), pulled = goIds.filter(function (id) { return kept.indexOf(id) < 0; });
       kept.forEach(function (id) { var nb = rel[id].nb; if (nb) (succ[nb] || (succ[nb] = [])).push('F:' + id); });
       var lh = lines('p2h').filter(function (s) { return /stock harness/.test(s); })[0] || 'Take out the stock harness.';
@@ -408,20 +421,26 @@ window.W3DFilm = (function () {
         var best = 'rear', bd = 1e9; ORD.forEach(function (a) { if (A[a]) { var d = c.distanceTo(v3(A[a].c)); if (d < bd) { bd = d; best = a; } } });
         (grp[best] || (grp[best] = [])).push(id);
       });
-      var nOut = 0, first = true, AN = { front: 'at the switches', boiler: 'at the boiler', pump: 'at the pump and the inlet', rear: 'along the back' };
+      var nOut = 0, first = true;
       ORD.forEach(function (a) {
         var ids = grp[a] || [];
         for (var i = 0; i < ids.length; i += 7) (function (ch) {
           var n0 = nOut + 1; nOut += ch.length;
           beat({
             k: 'Out ' + n0 + (ch.length > 1 ? ' to ' + nOut : '') + ' of ' + pulled.length + ' · ' + sname('p2h'),
-            m: first ? md(lh) : '<b>' + esc(ch.join(', ')) + '</b> ' + esc((ch.length > 1 ? 'come' : 'comes') + ' out ' + AN[a]), label: 'Old harness ' + n0, d: 0,
+            m: first ? md(lh) : '<b>' + esc(ch.join(', ')) + '</b> ' + esc(ch.length > 1 ? 'come out' : 'comes out'), label: 'Old harness ' + n0, d: 0,
             shot: function (t0) { look(t0, { keys: ch.map(function (id) { return 'F:' + id; }), k: 1.15, min: 60 }); },
             fn: function (t0) { var e = t0; ch.forEach(function (id, j) { var s = t0 + .3 + j * .38; e = pull(id, s); leaves(id, e - .3); }); return e + .1; }
           });
           first = false;
         })(ids.slice(i, i + 7));
       });
+      if (fuseOut) {
+        var fl = lines('p3a').filter(function (q) { return /one-shot thermal fuse comes out/.test(q); })[0] || '', fs = sents(fl);
+        var fm = fs.slice(0, 1).concat(fs.filter(function (q) { return /^If your kit has none/.test(q); })).join(' ').trim();
+        beat({ k: sname('p2h'), m: md(fm || 'With a resettable fuse, the stock one-shot thermal fuse comes out with the old harness.'), label: 'Stock fuse', shot: function (t0) { look(t0, { parts: ['bfuse', 'st'], min: 62 }); },
+          fn: function (t0) { pHl('bfuse', t0, 1.6); pOff('bfuse', t0 + .5, .8, [0, 0, 0], [0, 40, 0]); pOp('bfuse', t0 + .8, .5, 1, 0); present.bfuse = false; return t0 + 1.4; } });
+      }
       var reuse = kept.filter(function (id) { return rel[id].nb; }), idle = kept.filter(function (id) { return !rel[id].nb; });
       if (kept.length) beat({
         k: sname('p2h'), m: (reuse.length ? '<b>' + esc(reuse.join(', ')) + '</b> ' + esc('stay: leads the new harness reuses, cut free of the old splices; they get new ends later.') + ' ' : '') +
@@ -449,6 +468,8 @@ window.W3DFilm = (function () {
       if (e.k === 'bt' && seq.some(function (q) { return q.id === 'p3a'; })) return 'p3a';
       (m.to || []).forEach(function (rid) { var r = cx.ip.rank[rid]; if (r && r.step && r.k < bk) { bk = r.k; best = r.step.id; } });
       if (best) return best;
+      var re = new RegExp('(^|[^\\w-])' + m.lab.replace(/[^\w-]/g, '') + '($|[^\\w-])');
+      for (i = 0; i < seq.length; i++) if (guide(seq[i].id).some(function (q) { return re.test(q.t); })) return seq[i].id;
       for (i = 0; i < seq.length; i++) if (seq[i].parts.indexOf(fe) >= 0) return seq[i].id;
       return x.step ? x.step.id : '';
     }
@@ -468,12 +489,14 @@ window.W3DFilm = (function () {
         if (!byG[gk]) { byG[gk] = { g: g, xs: [] }; groups.push(byG[gk]); }
         byG[gk].xs.push(x);
       });
+      /* in the part guide's own order */
+      groups.sort(function (x, y) { return (x.g ? x.g.n : 99) - (y.g ? y.g.n : 99); });
       groups.forEach(function (G) {
         if (G.g) usedG[id + '|' + G.g.t] = 1;
         var fids = G.xs.map(function (x) { return x.fid; }).filter(function (v2, i, a) { return a.indexOf(v2) === i; });
         var keys = fids.map(function (fid) { return 'F:' + fid; }).concat(G.xs.filter(function (x) { return x.m && WR['S:f:' + x.m.lab] && stkOn['f:' + x.m.lab]; }).map(function (x) { return 'S:f:' + x.m.lab; }));
         beat({
-          k: 'Moves · ' + (id ? sname(id) : 'Also on the map'), m: G.g ? gmain(G.g) : '<b>' + esc(fids.join(', ')) + '</b> · ' + esc(G.xs.map(note).join('; ')), label: fids.join(', '), d: 0, gap: .12,
+          k: 'Moves · ' + (id ? sname(id) : 'Also on the map'), m: G.g ? gmain(G.g) : '<b>' + esc(fids.join(', ')) + '</b> · ' + esc(G.xs.map(note).filter(function (q, i, a) { return a.indexOf(q) === i; }).join('; ')), label: fids.join(', '), d: 0, gap: .12,
           shot: function (t0) { look(t0, { keys: keys, min: 50, k: 1.2 }); },
           fn: function (t0) { var e = t0; G.xs.forEach(function (x, j) { e = rehome(x.fid, x.m, t0 + .15 + j * .45); }); return e + .2; }
         });
@@ -516,7 +539,7 @@ window.W3DFilm = (function () {
           var g3 = guide('p3r');
           if (present.st) beat({ k: sname('p3r'), m: gmain(gs('p3r', 'Steam thermostat out')), label: 'Steam thermostat out', shot: function (t0) { look(t0, { parts: ['st'], min: 58 }); }, fn: function (t0) { return unscrew('st', t0 + .4); } });
           beat({ k: sname('p3r'), m: gmain(gs('p3r', 'Fuse in, hand tight'), (g3[0] || {}).t), label: 'Resettable fuse in', shot: function (t0) { look(t0, { parts: ['rf'], min: 56 }); }, fn: function (t0) { return screwIn('rf', t0 + .2, true); } });
-        } else caption('p3r', function (t0) { look(t0, { parts: ['st', 'boiler'], min: 70 }); });
+        } else beat({ k: sname('p3r'), m: md(summ('p3r', 2) || title('p3r')) + ' ' + esc(SI ? 'The stock-wiring drawing leaves it out, so the film does too.' : 'This drawing leaves it out, so the film does too.'), label: title('p3r'), shot: function (t0) { look(t0, { parts: ['st', 'boiler'], min: 70 }); } });
         did = true;
       } else if (id === 'p3e') {
         var L3e = lines('p3e').filter(function (q) { return /kit came with/.test(q); })[0];
@@ -552,8 +575,7 @@ window.W3DFilm = (function () {
         var L5 = lines('p5b');
         beat({ k: sname('p5b'), m: md(L5[0] || title('p5b')), label: 'Funnel and cover on', shot: function (t0) { look(t0, { parts: ['x:cover'], dir: [-.7, .55, .55], k: 1.05 }); },
           fn: function (t0) {
-            pOff('x:funnel', t0 + .2, .001, [0, 120, 0], [0, 120, 0]); pOp('x:funnel', t0 + .2, .45, 0, 1); pOff('x:funnel', t0 + .3, .9, [0, 120, 0], [0, 0, 0]);
-            var a = t0 + 1.35;
+            var a = t0 + .6;
             lidParts.forEach(function (id) { pOff(id, a, .001, [0, 140, 0], [0, 140, 0]); pOp(id, a, .45, 0, id === 'cup' ? (tparts.cup ? 1 : P.cup && P.cup.d.ctx ? .22 : 0) : 1); pOff(id, a + .1, .85, [0, 140, 0], [0, 18, 0]); pOff(id, a + 1.05, .6, [0, 18, 0], [0, 0, 0]); });
             present.cup = true;
             act(a + 1.65, .001, function (p) { if (p >= 1) open = false; });
@@ -573,7 +595,7 @@ window.W3DFilm = (function () {
         beat({ k: sname('p5c'), m: md((lines('p5c').slice(0, 2)).join(' ') || title('p5c')), label: 'Tank and tray', shot: function (t0) { area(t0, 'low'); }, fn: function (t0) { pOp('x:tank', t0 + .3, .7, 0, 1); pOp('x:tray', t0 + .6, .7, 0, 1); return t0 + 1.4; } });
         did = true;
       } else if (id === stopAt) {
-        beat({ k: sname(id), m: md(lines(id)[0] || title(id)), label: 'Plug in', shot: function (t0) { area(t0, 'cord'); },
+        beat({ k: sname(id), m: md(lines(id)[0] || summ(id) || title(id)), label: 'Plug in', shot: function (t0) { area(t0, 'cord'); },
           fn: function (t0) {
             var a = t0 + .3;
             pOff('x:cord', a, .001, [0, 0, -26], [0, 0, -26]); pOff('x:plug', a, .001, [0, 0, -12], [0, 0, -12]); pOp('x:cord', a, .45, 0, 1); pOp('x:plug', a, .45, 0, 1);
@@ -610,10 +632,9 @@ window.W3DFilm = (function () {
       k: 'Your wiring', m: esc(nRun + ' runs' + (Object.keys(inst).length > nRun ? ', and the sensor and screen cables' : '') + (SI ? '. Grey: the factory wires that stay' : '') + '. The cover is drawn see-through, to show them'), label: 'Your wiring', d: 3.2, shot: whole,
       fn: function (t0) {
         act(t0 + .2, .001, function (p) { if (p >= 1) open = true; });
-        ['x:cover', 'x:scr1', 'x:scr2', 'x:funnel'].forEach(function (id) { pOp(id, t0 + .2, .8, 1, id === 'x:cover' ? .1 : 0); });
+        ['x:cover', 'x:scr1', 'x:scr2'].forEach(function (id) { pOp(id, t0 + .2, .8, 1, id === 'x:cover' ? .1 : 0); });
         Object.keys(stkOn).forEach(function (p) { if (!stkShown[p] && WR['S:' + p]) { stkShown[p] = true; bring(p, t0 + .2); wOp('S:' + p, t0 + .3, .6, 0, 1); } });
         WKEYS.forEach(function (k) { if (/^F:/.test(k) && !SI && (rel[k.slice(2)] || {}).nb === '') wOp(k, t0 + .2, .6, .7, 0); });
-        act(t0 + .9, 1.9, function (p) { if (p < 1) flowOn = true; });
         return t0 + 1.2;
       }
     });
@@ -649,8 +670,8 @@ window.W3DFilm = (function () {
     var COFF = { spade: -3.4, plug: 3.6, fork: -2.6 };
     function conn(o, k, s) {
       var c = CN[k];
-      if (c === undefined) c = CN[k] = [o.w.a, o.w.b].map(function (tn) {
-        var kind = ckind(tn); if (!kind || /^S:/.test(k)) return null;
+      if (c === undefined) c = CN[k] = [o.w.a, o.w.b].map(function (tn, ei) {
+        var kind = ckind(tn); if (!kind || /^S:/.test(k) || skipConn[k + '|' + ei]) return null;
         var tt = TM[tn], m = new T.Mesh(cgeo(kind, tt.e), new T.MeshStandardMaterial({ color: kind === 'fork' ? 0xb7bcc2 : kind === 'plug' ? 0x2c2e33 : 0xffffff, roughness: kind === 'fork' ? .35 : .55, metalness: kind === 'fork' ? .5 : 0, transparent: true }));
         m.userData.tt = tt; m.userData.kind = kind; m.visible = false; m.renderOrder = 1; H.G.fx.add(m); return m;
       });

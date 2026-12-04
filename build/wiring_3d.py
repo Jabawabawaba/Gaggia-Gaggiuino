@@ -278,13 +278,16 @@ def build(fam, volts, shelly=False):
     PIN = {"b:TL": (bx - 28, bz + 17, "TL · H1"), "b:TR": (bx - 28, bz - 13, "TR · H3"), "b:BL": (bx + 28, bz + 17, "BL · H2"), "b:BR": (bx + 28, bz - 13, "BR · H4")}
     for nm, (x, z, lab) in PIN.items():
         boiler += [cyl((x, 80, z), 5, 10, "steel"), cyl((x, 87, z), 3.2, 5, "white")]
+    # the stock fuse's clip on the boiler's top (the fuse under it is its own part, below)
+    boiler.append(box((bx - 12, 84, bz + 2), (12, 2, 10), "steel"))
     m.part("boiler", "Boiler", boiler, lp=(bx, 100, bz + 4), short="Boiler")
     for nm, (x, z, lab) in PIN.items():
         m.t(nm, (x, 90, z), Y, "boiler", lab, ("BTL",) if x < bx else ("BTB", "FC"), lead=10)
     m.t("b:gnd", (bx - 44, 70, bz), NX, "boiler", "earth", ("BTL",), lead=9, zone="bl")
     # the stock 184 °C thermal fuse, under its clip on the boiler's top (drawn only where the map draws it)
     fzx = bx - 12
-    m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z"), box((fzx, 84, bz + 2), (12, 2, 10), "steel")],
+    # the fuse only: its clip is the boiler's (it stays when the fuse comes out)
+    m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z")],
            of="boiler", q=".fuse", lp=(fzx, 94, bz + 2), short="184 °C fuse")
     m.t("b:fuseL", (fzx, 82, bz + 14), Z, "boiler", "", ("BTL",), lead=8, own="bfuse")
     m.t("b:fuseR", (fzx, 82, bz - 10), NZ, "boiler", "", ("BTB", "BTL"), lead=8, own="bfuse")
@@ -506,19 +509,16 @@ def build(fam, volts, shelly=False):
     e("EN", "RH")
     # ----- for the 3D Show the change only (hidden otherwise): what comes off and goes back on around the work. The top
     # cover (the cup warmer plate) and its two screws on the rear flange, where the official photos of an opened Classic
-    # and Classic Pro show the two screw holes; the water funnel over the round hole at the rear right that both photos
-    # show; the tank and drip tray in the lower body; the power cord. Sizes and the funnel's and tank's shapes are this
-    # site's, for bearings only. The cup warmer's earth tabs (part "cup") sit under the cover and lift off with it.
+    # and Classic Pro show the two screw holes; the tank and drip tray in the lower body; the power cord. Sizes, the
+    # tank's shape and the cord's run are this site's, for bearings only. The cup warmer's earth tabs (part "cup") sit
+    # under the cover and lift off with it. The water funnel isn't drawn: no photo here shows where it sits or how it's
+    # held, so the film only names its steps.
     foot = m.shell["foot"]
     m.part("x:cover", "Top cover (cup warmer plate)", [slab(foot, H, 1.6, "steel")], lp=(0, H + 12, 10), short="Top cover")
     scr = {"x:scr1": (-59.0, H + 1.6 + 1.0, -107.0), "x:scr2": (59.0, H + 1.6 + 1.0, -107.0)}
     for sid, c in scr.items():
         m.part(sid, "Top cover screw", screwhead(c, Y) + [cyl((c[0], c[1] - 7, c[2]), 1.6, 12, "steel")], lp=(c[0], c[1] + 10, c[2]))
         m.parts[sid]["s"] = ""
-    fx3, fz3 = 36.0, -46.0
-    m.part("x:funnel", "Water funnel", [cyl((fx3, H - 19, fz3), 10, 32, "funnel", r2=30, open=1), cyl((fx3, H - 4, fz3), 31, 2, "funnel", r2=31.5, open=1),
-                                        cyl((fx3, H - 60, fz3), 8, 50, "funnel", open=1)],
-           lp=(fx3, H + 8, fz3), short="Water funnel")
     m.part("x:tank", "Water tank", [box((0, -112, -70), (176, 196, 66), "water")], lp=(0, -40, -40), short="Water tank")
     m.part("x:tray", "Drip tray", [box((0, -214, 62), (180, 22, 100), "dark"), box((0, -202, 62), (176, 2, 96), "steel")], lp=(0, -186, 92), short="Drip tray")
     # the cord: its plug in the inlet's outside face, the cable down the back to the worktop, then to a wall outlet
