@@ -134,6 +134,33 @@ def screwhead(c, e, r=3.6, h=2.0, k=None):
     return [cyl(c, r, h, "steel", a=ax, **kk), box(top, s1, "dark", **kk), box(top, s2, "dark", **kk)]
 
 
+def _along(ax, w, h, L):
+    """a box size: w across, h across the other way, L along axis ax"""
+    return {"x": (L, h, w), "y": (w, L, h), "z": (w, h, L)}[ax]
+
+
+def qd_pair(c, ax, fem, fcol="nylonR", mcol="nylonR"):
+    """two nylon quick disconnects plugged together along axis ax, centred on their joint c: a female 6.3 mm on the
+    side fem (+1 or -1 along the axis) and a fully insulated (shielded) male on the other, as the official cut list
+    names them (GC_P v1.0: "Quick Disconnect Female 6.3mm", "Quick Disconnect Male Shielded 6.3mm"). A sliver of the
+    male's brass tab shows at the joint. Each body's far end is a round barrel where its wires go in, 13.5 mm out.
+    Colors as this site's crimp guide gives them (red for one 18 AWG wire, blue for two); the cut list gives none"""
+    u = {"x": X, "y": Y, "z": Z}[ax]
+    at = lambda t: add(c, mul(u, t))
+    return [box(at(fem * 5.5), _along(ax, 8, 6.4, 9), fcol), cyl(at(fem * 11.5), 2.9, 4, fcol, a=ax),
+            box(at(-fem * 5.0), _along(ax, 7.4, 5.8, 8), mcol), cyl(at(-fem * 11.0), 2.7, 4, mcol, a=ax),
+            box(c, _along(ax, 6.3, .8, 2.4), "brass")]
+
+
+def qd_female(c, ax, back, w=8.0, h=6.4, col="nylonR"):
+    """one nylon female quick disconnect along axis ax, its open mouth at c and its body and barrel toward back (+1 or
+    -1): a loose or parked connector, or a stock one with a spade to come"""
+    u = {"x": X, "y": Y, "z": Z}[ax]
+    at = lambda t: add(c, mul(u, t))
+    return [box(at(back * 5.0), _along(ax, w, h, 9), col), cyl(at(back * 11.0), 2.8, 4, col, a=ax),
+            box(at(back * .3), _along(ax, w - 2.2, 1.5, .8), "dark")]
+
+
 # terminals in one zone that are close together join directly (a short lead over the boiler, a jumper between two
 # switches); everything else runs through the loom
 ZONE = {"boiler": "bt", "rf": "bt", "st": "bt", "sn": "bt", "J5": "bt", "J6": "bt", "J3": "bt", "bt": "bl", "tc": "bl", "J4": "bl",
@@ -312,7 +339,7 @@ def build(fam, volts, shelly=False):
     m.part("tc", "Thermocouple", [cyl((btp[0] + 1, btp[1], btp[2]), 2.2, 6, "steel", a="x"), hexnut((btp[0] - 2, btp[1], btp[2]), 5, 4, a="x"),
                                   cyl((btp[0] - 5.5, btp[1], btp[2]), 3, 4, "steel", a="x"), cyl((btp[0] - 10, btp[1], btp[2]), 2, 7, "copper", a="x")],
            lp=(btp[0] - 12, btp[1] + 12, btp[2]), short="Thermocouple")
-    m.t("tc", (btp[0] - 13, btp[1], btp[2]), NX, "tc", "", ("BTL",), lead=8)
+    m.t("tc", (btp[0] - 13, btp[1], btp[2]), NX, "tc", "", ("TF1",), lead=8)
     m.part("rf", "Resettable fuse, 185 °C", [cyl((stp[0], stp[1] - 2, stp[2]), 3.5, 4, "steel"), cyl((stp[0], stp[1] + 1, stp[2]), 8.5, 9, "white"), cyl((stp[0], stp[1] + 6, stp[2]), 2.5, 3, "red"),
                                              spade((stp[0], stp[1] + 9, stp[2] + 8), Y), spade((stp[0], stp[1] + 9, stp[2] - 8), Y)],
            lp=(stp[0], stp[1] + 22, stp[2]), short="Resettable fuse")
@@ -373,7 +400,7 @@ def build(fam, volts, shelly=False):
         m.part("housing", "Switch housing", pr, lp=(0, 132, SW_Z - 4), short="Switch housing")
         m.part("lampP", "Internal power lamp", [box((-36, 100, ZF + 5), (8, 8, 2), "red")], lp=(-36, 76, ZF), short="Power lamp")
         m.part("lampB", "Internal brew lamp", [box((36, 100, ZF + 5), (8, 8, 2), "red")], lp=(36, 76, ZF), short="Brew lamp")
-        m.part("l4b", "L4b, left loose", [box((-64, 84, 62), (8, 8, 16), "white")], lp=(-64, 94, 62), short="L4b, loose")
+        m.part("l4b", "L4b, left loose", qd_female((-64, 84, 66), "z", -1), lp=(-64, 94, 60), short="L4b, loose")
         m.t("l4b", (-64, 84, 53), NZ, "l4b", "", ("LW1",), lead=6)
     # ----- the install: SSR on the rear wall at the left, PCB in its housing on the rear wall at the right
     rz = ZR + 12
@@ -443,12 +470,14 @@ def build(fam, volts, shelly=False):
     if not gc:
         for pid, nm, y, z, lab in (("x1b", "X1b in L4b: the lamps' switched line", 74, 56, "X1b"), ("x1a", "X1a in L2b: the boiler lamp's heater side", 62, 46, "X1a")):
             x = -wall_x(z) + 16
-            m.part(pid, nm, [box((x, y, z), (8, 8, 22), "white")], lp=(x, y + 10, z), short=lab)
-            m.t(f"{pid}:lamp", (x, y, z + 11), Z, pid, "", ("LW1",), lead=6)
-            m.t(f"{pid}:hx", (x, y, z - 11), NZ, pid, "", ("LW1",), lead=6)
-        m.part("n1a", "N1a and P2b at the pump fuse", [box((fx + 5, fy + 14, fz + 2), (8, 16, 8), "white")], lp=(fx + 5, fy + 28, fz + 2), short="N1a")
-        m.t("n1a:hx", (fx + 5, fy + 22, fz + 2), Y, "n1a", "", ("RH", "PU"), lead=6)
-        m.t("n1a:fuse", (fx + 5, fy + 6, fz + 2), NY, "n1a", "", ("PU",), lead=5)
+            # the lamps' leads come in from the front on the male, the harness's L2b or L4b from behind on the female
+            m.part(pid, nm, qd_pair((x, y, z), "z", -1), lp=(x, y + 10, z), short=lab)
+            m.t(f"{pid}:lamp", (x, y, z + 14), Z, pid, "", ("LW1",), lead=6)
+            m.t(f"{pid}:hx", (x, y, z - 14), NZ, pid, "", ("LW1",), lead=6)
+        # N1a's female (two wires) above, the pump fuse lead's P2b male from below
+        m.part("n1a", "N1a and P2b at the pump fuse", qd_pair((fx + 5, fy + 16, fz + 2), "y", 1, fcol="nylonB"), lp=(fx + 5, fy + 34, fz + 2), short="N1a")
+        m.t("n1a:hx", (fx + 5, fy + 30, fz + 2), Y, "n1a", "", ("RH", "PU"), lead=6)
+        m.t("n1a:fuse", (fx + 5, fy + 2, fz + 2), NY, "n1a", "", ("PU",), lead=5)
         s6 = (-wall_x(64) + 20, 96, 64)
         m.part("s6", "BN2 S6 Shelly output splice", [cyl(s6, 3, 16, "blue", a="z")], lp=(s6[0], s6[1] + 10, s6[2]), short="S6 splice")
         m.t("s6:in", (s6[0], s6[1], s6[2] + 8), Z, "s6", "", ("FL", "LW1"), lead=6)
@@ -459,9 +488,10 @@ def build(fam, volts, shelly=False):
     m.part("shelly", "Shelly smart relay", [box((sx, sy + 22, ez + 4), (42, 18, 36), "blue")], lp=(sx, sy + 38, ez + 4), short="Shelly")
     for i, nm in enumerate(("O", "SW", "L", "N")):
         m.t(f"sh:{nm}", (sx - 15 + i * 10, sy + 22, ez + 23), Z, "shelly", nm, ("EN",), lead=5)
-    # ----- factory crimp splices (Pro family), in the loom
+    # ----- factory crimp splices (Pro family), in the loom, all on the left beside the boiler, off its top: the leads
+    # from them to the boiler's pins cross its top, as the official photos show the stock leads doing
     for jid, p, ax in (("J0", (-wall_x(-30) + 14, 66, -34), "z"), ("J1", (-wall_x(60) + 12, 84, 62), "z"), ("J2", (-wall_x(44) + 12, 72, 40), "z"),
-                       ("J3", (bx - 46, 96, bz - 14), "z"), ("J4", (bx - 52, 84, bz + 14), "z"), ("J5", (bx - 14, 104, bz - 34), "x"), ("J6", (bx, 102, bz + 22), "x")):
+                       ("J3", (bx - 46, 96, bz - 14), "z"), ("J4", (bx - 52, 84, bz + 14), "z"), ("J5", (bx - 48, 106, bz - 34), "z"), ("J6", (bx - 56, 104, bz + 24), "z")):
         e = X if ax == "x" else Z
         m.part(jid, "Factory splice", [cyl(p, 3, 14, "cream", a=ax)], lp=(p[0], p[1] + 9, p[2]), short=jid)
         near = {"J0": ("LW3", "LW2"), "J1": ("LW1", "FL"), "J2": ("LW1",), "J3": ("BTL",), "J4": ("BTL",), "J5": ("BTB",), "J6": ("FC", "BTL")}[jid]
@@ -479,17 +509,29 @@ def build(fam, volts, shelly=False):
     }
     for lab, (p, near) in SP.items():
         pid = "f:" + lab
-        m.part(pid, "Stock connector " + lab, [box(p, (7, 7, 12), "cream")], lp=(p[0], p[1] + 9, p[2]), short=lab)
+        # a female on its stock lead (which comes in behind, +z), its mouth toward the spade that goes in (-z)
+        m.part(pid, "Stock connector " + lab, qd_female(add(p, (0, 0, -6)), "z", 1, w=7.0, h=6.0, col="nylon"), lp=(p[0], p[1] + 9, p[2]), short=lab)
         m.t(pid, add(p, (0, 0, -6)), NZ, pid, lab, near, lead=6)
         m.t(pid + "~", add(p, (0, 0, 6)), Z, pid, lab, near, lead=6)
-    # ----- the loom: where wires run. Mains keeps to the left wall and the rear, low voltage to the right wall,
-    # as the official install photos route them
+    # ----- the loom: where wires run, as the official guides and install photos route them. Mains keeps to the left
+    # wall and the rear, low voltage to the right wall ("Run AC wires on the left side of the enclosure, staying above
+    # the thermocouple wire. Run DC wires on the right side", stock wiring guide). Only wires that land on the boiler
+    # cross it (edges marked B): its element pins, fuse, thermostat holes and earth lug, reached from the side, as the
+    # photos show the leads to the far pins crossing its top. "Check that nothing (other than silicone-jacketed wires
+    # rated to 200C) can touch the boiler or steam wand", so low voltage never takes a B edge, and the right-wall run
+    # climbs over the steam valve with room to spare. The front run sits ahead of the boiler's top plate, behind the
+    # switches. The thermocouple has its own way (edges marked T): "to the front of the Gaggia, around the boiler, and
+    # back to the control enclosure on the right side", low, under the mains on the left.
     n = m.node
-    n("FL", (-58, 100, 70)); n("FC", (0, 106, 70)); n("FR", (58, 100, 70))
+    n("FL", (-58, 100, 80)); n("FC", (0, 106, 80)); n("FR", (58, 100, 80))
     n("LW1", (-wall_x(52) + 14, 72, 52)); n("LW2", (-96, 62, 0)); n("LW3", (-97, 62, -56))
     n("RL", (-72, 74, -80)); n("RH", (0, 104, -78)); n("RC", (4, 48, -84)); n("RR", (58, 62, -78))
     n("RW0", (wall_x(-60) - 8, 14, -60)); n("RW1", (96, 60, -50)); n("RW2", (96, 62, 4)); n("RW3", (wall_x(54) - 12, 102, 54))
-    n("BTL", (bx - 50, 98, bz)); n("BTB", (bx + 4, 106, bz - 50))
+    n("RWH", (wall_x(20) - 12, 102, 20))
+    n("BTL", (bx - 50, 98, bz)); n("BTB", (bx + 4, 106, bz - 57))
+    # the thermocouple's way: an arc 60 mm from the boiler's axis, at its mid height, from its left side round the front
+    for i, a in enumerate((-60, -30, 0, 30, 60)):
+        n(f"TF{i + 1}", (bx + 60 * math.sin(math.radians(a)), 44, bz + 60 * math.cos(math.radians(a))))
     n("PU", (px - 14, 22, pz - 30) if not gc else (px + 4, 14, pz - 32))
     n("PSN", (66, 42, -14))
     # by the valve, behind the boiler; and low beside the pump, on the side nearer the valve
@@ -499,8 +541,9 @@ def build(fam, volts, shelly=False):
     e("FL", "FC"); e("FC", "FR")
     e("FL", "LW1", "L"); e("LW1", "LW2", "L"); e("LW2", "LW3", "L"); e("LW3", "RL", "L")
     e("RL", "RC"); e("RC", "RR"); e("RL", "RH"); e("RH", "RR"); e("RH", "RC")
-    e("RR", "RW1", "R"); e("RW1", "RW0", "R"); e("RW1", "RW2", "R"); e("RW2", "RW3", "R"); e("RW3", "FR", "R")
-    e("LW1", "BTL", "L"); e("LW2", "BTL", "L"); e("BTL", "BTB"); e("BTL", "FC"); e("BTB", "RH"); e("BTB", "FC")
+    e("RR", "RW1", "R"); e("RW1", "RW0", "R"); e("RW1", "RW2", "R"); e("RW2", "RWH", "R"); e("RWH", "RW3", "R"); e("RW3", "FR", "R")
+    e("LW1", "BTL", "L"); e("LW2", "BTL", "L"); e("BTL", "BTB", "B"); e("BTL", "FC", "B"); e("BTB", "RH"); e("BTB", "FC", "B")
+    e("TF1", "TF2", "T"); e("TF2", "TF3", "T"); e("TF3", "TF4", "T"); e("TF4", "TF5", "T"); e("TF5", "RW2", "T")
     e("PU", "RC"); e("PU", "LW3", "L"); e("PU", "RL")
     e("VN", "LW2", "L"); e("VN", "BTB")
     if not gc:
@@ -569,11 +612,25 @@ def offsets(i):
     return [(col - 3) * s, (row - 1.5) * s, (dep - 3) * s]
 
 
-def shortest(m, a, b, lv):
+# parts a wire lands on when it lands on the boiler (its pins, fuse, thermostat holes, earth lug and what goes in them)
+ON_BOILER = {"boiler", "bt", "st", "tc", "rf", "bfuse"}
+
+
+def edge_cost(side, lv, boil, tcw):
+    """how much a loom edge costs a wire, by side: L the mains side, R the low-voltage side, B across the boiler (only
+    for a wire that lands on it, never for low voltage), T the thermocouple's own way round the front of the boiler"""
+    if side == "B":
+        return 40.0 if lv else 1.0 if boil else 12.0
+    if side == "T":
+        return 1.0 if tcw else 40.0
+    return 2.6 if (side == "L" and lv) or (side == "R" and not lv) else 1.0
+
+
+def shortest(m, a, b, lv, boil=False, tcw=False):
     import heapq
     adj = {}
     for x, y, side in m.edges:
-        w = dist(m.nodes[x], m.nodes[y]) * (2.6 if (side == "L" and lv) or (side == "R" and not lv) else 1.0)
+        w = dist(m.nodes[x], m.nodes[y]) * edge_cost(side, lv, boil, tcw)
         adj.setdefault(x, []).append((y, w))
         adj.setdefault(y, []).append((x, w))
     best = {a: 0.0}
@@ -615,9 +672,11 @@ def route(m, ta, tb, lv, idx):
         mid = add(add(lerp(ea, eb, .5), mul(up, min(16.0, 4 + d * .14))), mul(o, .5))
         return [pa, ea, mid, eb, pb]
     best = None
+    boil = A["part"] in ON_BOILER or B["part"] in ON_BOILER or A.get("own") in ON_BOILER or B.get("own") in ON_BOILER
+    tcw = "tc" in (ta, tb)
     for na in A["nodes"]:
         for nb in B["nodes"]:
-            path, cost = shortest(m, na, nb, lv)
+            path, cost = shortest(m, na, nb, lv, boil, tcw)
             if path is None:
                 continue
             cost += dist(ea, m.nodes[na]) + dist(eb, m.nodes[nb])
