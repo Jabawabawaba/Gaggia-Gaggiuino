@@ -61,6 +61,7 @@ import io
 import json
 import math
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -236,7 +237,36 @@ def spade(c, e, col="steel", w=6.3, l=8.0):
     return box(add(c, mul(e, -l / 2)), s, col)
 
 
-def build(fam, volts, shelly=False):
+def piggyback(m, pb, SOLT, side):
+    """the 3-way valve's neutral: N1f ends in a nylon piggyback female 6.3 mm on one spade, and on the Pro family the
+    power lamp's X1c plugs onto the piggyback's own tab (official cut list GC_P v1.0: N1f "Quick Disconnect Female
+    Piggyback 6.3mm" on the 3WV, X1c "3WV PB", only for GCP). Sizes are this site's, placed for clarity. Shown only
+    while the 2D map draws the piggyback (q .pb), so only on the Plug-and-Play maps"""
+    t, base, riders = pb["t"], pb["base"], pb["on"]
+    T, e = SOLT[t]
+    ax = "x" if abs(e[0]) > .5 else "y" if abs(e[1]) > .5 else "z"
+    wa = "y" if ax == "x" else "x"          # the spade's 6.3 mm width runs this way
+    ta = "z"                                # and it is thin this way
+    U = {"x": X, "y": Y, "z": Z}
+    at = lambda s, tt=0: add(add(T, mul(e, s)), mul(side, tt))
+    def sz(along, wide, thin):
+        d = {ax: along, wa: wide, ta: thin}
+        return (d["x"], d["y"], d["z"])
+    col = "nylonR"
+    prims = [box(at(-2.5), sz(10, 8.5, 5), col), cyl(at(5), 2.9, 4, col, a=ax),
+             # the piggyback's male tab, on its back
+             box(at(-2, 3.0), sz(8, 6.3, .8), "brass")]
+    ends = {base: (at(7), e)}
+    if riders:
+        prims += [box(at(-1.5, 5.9), sz(10, 8.5, 5), col), cyl(at(6, 5.9), 2.9, 4, col, a=ax)]
+        ends[riders[0]] = (at(8, 5.9), e)
+    lab = "Piggyback: " + base + (" + " + " + ".join(riders) if riders else ", tab empty")
+    m.part("pbk", "Piggyback on the 3-way valve: " + base + (", with " + " and ".join(riders) + " on its tab" if riders else ", its tab empty"),
+           prims, of="sol", q=".pb", lp=at(14, 3), short=lab)
+    m.pb_ends = ends
+
+
+def build(fam, volts, shelly=False, pb=None):
     m = Model(fam, volts, shelly)
     gc = fam == "GC"
     # ----- shell: the upper housing (walls drawn from the inside only, so the near ones never hide the parts),
@@ -373,6 +403,8 @@ def build(fam, volts, shelly=False):
     m.t("sol:L", SOLT["sol:L"][0], SOLT["sol:L"][1], "sol", "L", ("VN", "BTB"), lead=8, zone="bt")
     m.t("sol:R", SOLT["sol:R"][0], SOLT["sol:R"][1], "sol", "R", ("VN", "BTB"), lead=8, zone="pu" if gc else "bt")
     m.t("sol:gnd", SOLT["sol:gnd"][0], SOLT["sol:gnd"][1], "sol", "earth", ("VN", "BTB"), lead=8, zone="bt")
+    if pb:
+        piggyback(m, pb, SOLT, NZ)
     # ----- earth points. Pro family: two tabs pointing up from the right-hand edge of the pump's tray (the steel
     # plate the pump sits on, in the back left of the machine), at its end nearest the boiler, where the factory earth
     # wires plug on (the builder's E24 photos, Dec 2026, one taken from the back with the pump out, and his word that
@@ -745,18 +777,44 @@ def lib_of(m):
     return out
 
 
+def piggyback_of(v):
+    """from the runs' own ends: the valve terminal with a piggyback, the label of the run that ends in it, and the labels
+    of the runs that plug onto its tab"""
+    import wiring_map as W
+    base, on = None, []
+    for r in v["runs"]:
+        for i, end in ((0, r["frm"]), (1, r["to"])):
+            t = W.resolve(end, "frm" if i == 0 else "to", r, v["fam"])
+            if not t or not t.startswith("sol:"):
+                continue
+            kind = (r.get("ends") or ["", ""])[i]
+            lab = (r.get("lab") or ["", ""])[i] or r["id"]
+            if re.search(r"piggyback female", kind, re.I):
+                base = (t, lab)
+            elif re.search(r"piggyback tab", kind, re.I):
+                on.append((t, lab))
+    if not base:
+        return None
+    return {"t": base[0], "base": base[1], "on": [l for t, l in on if t == base[0]]}
+
+
 def main():
     import addons
     import wiring_map as W
     data = addons.expand(json.load(open(os.path.join(HERE, "wiring-data.json"))))
     fd = json.load(open(os.path.join(HERE, "factory-data.json")))
     out = {"v": 1, "lib": {}, "variants": {}, "fac": {}}
+    PB = {}
+    for key, v in data["variants"].items():
+        p = piggyback_of(v)
+        if p:
+            PB[v["fam"] + ("-sh" if v.get("shelly") else "")] = p
     for key, v in data["variants"].items():
         with contextlib.redirect_stdout(io.StringIO()):
             svg, parts, ends, paths, tm = W.svg_variant(key, v)
         sh = bool(v.get("shelly"))
         lk = v["fam"] + ("-sh" if sh else "")
-        m = build(v["fam"], v["volts"], sh)
+        m = build(v["fam"], v["volts"], sh, PB.get(lk))
         if lk not in out["lib"]:
             out["lib"][lk] = lib_of(m)
         runs = {r["id"]: r for r in v["runs"]}
@@ -774,6 +832,22 @@ def main():
                 a, b = legs[0]
                 jobs.append((cid, a, b, True, {"lab": [cid, cid], "sys": "S", "cab": 1}))
         T = wires_for(m, jobs)
+        # the piggyback's own wire, and a wire that plugs onto its tab, end at their connectors' barrels, a little
+        # out from the spade
+        pv = piggyback_of(v)
+        for rid, (q, e) in (getattr(m, "pb_ends", {}) or {}).items():
+            for wid, w in T.items():
+                lab = (runs.get(wid, {}).get("lab") or ["", ""])
+                if not pv or w["b"] != pv["t"] and w["a"] != pv["t"]:
+                    continue
+                i = 1 if w["b"] == pv["t"] else 0
+                if lab[i] != rid:
+                    continue
+                pts = w["p"] if i == 1 else w["p"][::-1]
+                pts[-1] = V(*q)
+                pts[-2] = V(*add(q, mul(e, 8)))
+                w["p"] = pts if i == 1 else pts[::-1]
+                w["pbt"] = 1
         # stock leads on a stock-wiring map: from each stock connector to the terminal it came off or stays on
         sj = []
         for fa, fb, moved in tm.links:

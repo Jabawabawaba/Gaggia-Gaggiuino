@@ -8,6 +8,7 @@ their maps add the add-on's parts to the official layout.
 """
 import heapq
 import json
+import re
 import os
 import sys
 
@@ -207,6 +208,46 @@ def solenoid(m, x0, y0, faded=False, gnd_down=False):
     m.t("sol:L", x0 + 16, y0 + 80, "d", "sol")
     m.t("sol:R", x0 + 64, y0 + 80, "d", "sol")
     m.part("sol", "3-way solenoid valve", s, (x0, y0, x0 + 80, y0 + 80), faded=faded)
+
+
+def piggyback_note(m, runs):
+    """at the 3-way valve: a run whose end is a piggyback spade, and any run that plugs onto its tab, are named
+    beside the valve, from the runs' own ends and labels (official cut list GC_P v1.0: N1f is a "Quick Disconnect
+    Female Piggyback 6.3mm" on the 3WV; X1c, the power lamp's lead, goes on "3WV PB", Pro family only)"""
+    base, riders = None, []
+    for run, a, b in runs:
+        for i, t in ((0, a), (1, b)):
+            if not t or not t.startswith("sol:"):
+                continue
+            end = (run.get("ends") or ["", ""])[i]
+            lab = (run.get("lab") or ["", ""])[i] or run["id"]
+            if re.search(r"piggyback female", end, re.I):
+                base = (t, lab)
+            elif re.search(r"piggyback tab", end, re.I):
+                riders.append((t, lab))
+    if not base:
+        return
+    t, lab = base
+    on = [r for tt, r in riders if tt == t]
+    x, y, d, _ = m.term[t]
+    i = next(i for i, p in enumerate(m.parts) if p[0] == "sol")
+    pid, name, note, svg, bbox = m.parts[i]
+    x0, y0, x1, y1 = bbox
+    side = t.split(":")[1]
+    l1 = f"{side} spade: {lab} piggyback, 6.3 mm"
+    l2 = (" and ".join(on) + " on its tab") if on else "its tab stays empty"
+    w = 5.7 * max(len(l1), len(l2))
+    tx, ty = x0 + 48, y0 - 20
+    # the piggyback's second tab, drawn beside the spade it sits on
+    py = y + 3 if d == "d" else y - 15
+    g = (f'<g class="pb"><rect x="{x - 11}" y="{py}" width="6" height="12" rx="1.5" class="sp"/>'
+         + f'<path d="M{x - 5},{py + 6} h3" class="lead"/>'
+         + text(tx, ty, l1, "tiny ring", "start") + text(tx, ty + 12, l2, "tiny ring", "start") + "</g>")
+    # on top of the valve's own drawing, under its click box (the part's last rect)
+    k = svg.rfind('<rect x="')
+    svg = svg[:k] + g + svg[k:]
+    m.parts[i] = (pid, name, note, svg, bbox)
+    m.obs.append((tx - 4, ty - 11, tx + w, ty + 16, "sol"))
 
 
 def chassis(m, x, y, faded=False):
@@ -917,6 +958,7 @@ def build_variant(key, v):
         runs.append((run, a, b))
     if missing:
         raise SystemExit("unplaced ends:\n  " + "\n  ".join(missing))
+    piggyback_note(m, runs)
     used = {t for _, a, b in runs for t in (a, b)} | {t for fa, fb, _ in m.links for t in (fa, fa + "~", fb)}
     if v.get("cables"):
         used |= {t for _, legs in CABLES.values() for leg in legs for t in leg}

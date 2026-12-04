@@ -483,7 +483,9 @@ def check_3d():
             for wid, w in group.items():
                 for end, pt in ((w["a"], w["p"][0]), (w["b"], w["p"][-1])):
                     t = lib["terms"].get(end)
-                    assert t and all(abs(t["p"][i] - pt[i]) < .06 for i in range(3)), f"3D wire {wid} on {key} doesn't end on {end}{hint}"
+                    # a wire plugged onto a piggyback's tab ends on its own connector, beside the spade
+                    tol = 16 if w.get("pbt") else .06
+                    assert t and all(abs(t["p"][i] - pt[i]) < tol for i in range(3)), f"3D wire {wid} on {key} doesn't end on {end}{hint}"
     assert set(w3["variants"]) == set(wm), f"3D model has drawings the map doesn't{hint}"
 
 
