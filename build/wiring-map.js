@@ -656,6 +656,7 @@
       ChangePlayer.stop();A=null;cmp=null;
       if(F3){F3.dispose();F3=null}
       if(D3)D3.hold(false);
+      el('m3film').hidden=true;
       el('mscroll').classList.remove('fit');el('mapsec').classList.remove('animating','comparing','film3d');el('mcmp').hidden=true;
     }
     function colOf(g){return wcol?(g.style.getPropertyValue('--wc')||'#888'):(SYSC[(/ s-([A-Z]+)/.exec(' '+g.getAttribute('class'))||[])[1]]||'var(--accent)')}
@@ -822,7 +823,7 @@
         if(!ok||!d3||!D3){play();return}
         D3.sync();D3.hold(true);
         var S=stage('The factory wiring turning into '+(realV.name||'this schematic')+', in 3D');
-        mount(S,'animating');A='play3d';el('mapsec').classList.add('film3d');
+        mount(S,'animating');A='play3d';el('mapsec').classList.add('film3d');el('m3film').hidden=false;
         var cols=W3D.mirror(S.st),ip=installPlan(S),rem=removalPlan(S,ip);
         var b=new ChangePlayer.Builder(S.fx,colOf);
         try{F3=W3DFilm.make({view:D3.view,b:b,key:key,v:realV,mp:realMp,f:f,rel:WM[key].rel||{},S:S,ip:ip,rem:rem,cols:cols,REFS:REFS,HOW:RBHOW.HOW,FIG:RBHOW.FIG,GM:GM(),esc:esc,runText:runText})}catch(e){F3=null;if(window.console)console.error(e)}

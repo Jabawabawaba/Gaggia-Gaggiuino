@@ -109,7 +109,7 @@ const PROFS = [
         parts += await p.evaluate(i => {
           const A = document.getElementById('ma-scrub'); A.value = i * 25; A.dispatchEvent(new Event('input', { bubbles: true }));
           const v = document.getElementById('m3d').__w3d.view._dbg(); let n = 0;
-          for (const k in v.WR) { const o = v.WR[k], c = o.mesh.geometry.drawRange.count; if (o.mesh.visible && isFinite(c) && c > 0 && c < o.mesh.geometry.index.count) n++; }
+          for (const k in v.WR) { const o = v.WR[k], c = o.mesh.geometry.drawRange.count; if (o.op > .012 && isFinite(c) && c > 0 && c < o.mesh.geometry.index.count) n++; }
           return n;
         }, i);
       }

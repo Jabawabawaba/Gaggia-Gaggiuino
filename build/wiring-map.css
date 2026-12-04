@@ -268,4 +268,4 @@ a.onmap,button.onmap{font:600 13px var(--f-body)}
    while the film moves the camera (drag the model to look round; the film takes the camera back at its next shot) */
 .mapsec.film3d .ma-cap{border-radius:14px;max-width:min(100%,780px)}
 .mapsec.film3d .ma-cap b{font-weight:800}
-.mapsec.film3d .m3-areas,.mapsec.film3d .m3-side,.mapsec.film3d [data-m3f],.mapsec.film3d [data-m3z]{display:none}
+.mapsec.film3d .m3-areas,.mapsec.film3d .m3-side,.mapsec.film3d [data-m3f],.mapsec.film3d [data-m3z],.mapsec.film3d #m3hint{display:none}

@@ -71,12 +71,18 @@ window.W3DFilm = (function () {
         all.forEach(function (s, i) {
           if (!ok(s.when)) return;
           if (want !== 'all' && !(want || []).some(function (w) { return typeof w === 'string' ? w === s.t : (w[0] === s.t && ok(w[1])); })) return;
-          out.push({ g: fg[1], t: s.t, d: dtext(s.d), n: i + 1 });
+          out.push({ g: fg[1], t: s.t, d: dtext(s.d), n: i + 1, h: fg[5] || null });
         });
       });
       return out;
     }
     function gs(id, t0) { return guide(id).filter(function (s) { return s.t === t0; })[0] || null; }
+    /* a part guide's steps for a runbook step, by title, under the figure's own heading where it has one */
+    function gtitles(id, skip) {
+      var out = [], cur = null;
+      guide(id).forEach(function (x) { if (skip && skip(x)) return; if (x.h !== cur) { cur = x.h; if (x.h) out.push(esc(x.h) + ':'); } out.push('<b>' + esc(x.t) + '.</b>'); });
+      return out.join(' ');
+    }
     function gmain(g, alt) { return g ? '<b>' + esc(g.t) + '.</b> ' + md(sent1(g.d)) : md(alt || ''); }
     function rt(html) { var n = String(html || '').replace(/<[^>]+>/g, '').replace(/&[#\w]+;/g, 'x').length; return Math.min(6, 1.2 + n / 42); }
 
@@ -336,7 +342,7 @@ window.W3DFilm = (function () {
         return e;
       }
     });
-    var lidParts = ['x:cover'].concat(FL.with_cover || []), cupF = WKEYS.filter(function (k) { return /^F:/.test(k) && endOn(k, 'cup') >= 0; });
+    var lidParts = ['x:cover'].concat((FL.with_cover || []).filter(function (id) { return !/^x:scr/.test(id); })), cupF = WKEYS.filter(function (k) { return /^F:/.test(k) && endOn(k, 'cup') >= 0; });
     beat({
       k: P2, m: md(L2[3] || 'Lift the cover off.'), label: 'Top cover off', shot: function (t0) { look(t0, { parts: ['x:cover'], dir: [-.7, .55, .55], k: 1.05 }); },
       fn: function (t0) {
@@ -377,8 +383,9 @@ window.W3DFilm = (function () {
     });
     [['p2d', ['swP', 'swB', 'swS', 'housing']], ['p2e', ['swP', 'housing']], ['p2e2', ['swP', 'housing']], ['p2f', ['sock']], ['p2g', ['pump']]].forEach(function (x) {
       if (!has(x[0])) return;
-      var ps = x[1].filter(function (id) { return present[id]; });
-      caption(x[0], function (t0) { look(t0, { parts: ps, min: 70 }); }, function (t0) { ps.forEach(function (id) { pHl(id, t0, 2.6); }); return t0 + 1.2; });
+      var ps = x[1].filter(function (id) { return present[id]; }), sh = function (t0) { look(t0, { parts: ps, min: 70 }); }, hl = function (t0) { ps.forEach(function (id) { pHl(id, t0, 2.6); }); return t0 + 1.2; };
+      if (guide(x[0]).length > 1) beat({ k: sname(x[0]), m: gtitles(x[0]), label: title(x[0]), shot: sh, fn: hl });
+      else caption(x[0], sh, hl);
     });
     /* Plug-and-Play wiring: the old harness comes out here (the runbook's Phase 2), a part of the machine at a time.
        The leads the new harness reuses (the lamps' own, the pump fuse's) are cut free and stay */
@@ -477,7 +484,9 @@ window.W3DFilm = (function () {
       var rr = runsAt(id);
       if (!rr.length) return false;
       var g = guide(id).filter(function (x) { return !/^check/i.test(x.t) && !usedG[id + '|' + x.t]; });
-      if (g.length && !/^p3/.test(id)) beat({ k: sname(id), m: g.map(function (x, i) { return i ? '<b>' + esc(x.t) + '.</b>' : gmain(x); }).join(' '), label: title(id), shot: whole });
+      var lj = id === 'p3j' ? lines(id).filter(function (q) { return /lower than|right side/.test(q); }) : [];
+      if (lj.length) beat({ k: sname(id), m: md(lj.join(' ')), label: title(id), shot: function (t0) { look(t0, { parts: ['psens'], min: 64 }); } });
+      else if (g.length && (!/^p3/.test(id) || id === 'p3d')) beat({ k: sname(id), m: g.map(function (x, i) { return i ? '<b>' + esc(x.t) + '.</b>' : gmain(x); }).join(' '), label: title(id), shot: whole });
       rr.forEach(function (r) { install(r, id); });
       return true;
     }
@@ -510,10 +519,13 @@ window.W3DFilm = (function () {
         } else caption('p3r', function (t0) { look(t0, { parts: ['st', 'boiler'], min: 70 }); });
         did = true;
       } else if (id === 'p3e') {
-        beat({ k: sname('p3e'), m: esc(title('p3e') + ': a tap block or a T-fitting, as the runbook shows both'), label: 'Pressure sensor', shot: function (t0) { look(t0, { parts: ['psens'], min: 60 }); }, fn: function (t0) { return mount('psens', t0 + .2); } });
+        var L3e = lines('p3e').filter(function (q) { return /kit came with/.test(q); })[0];
+        beat({ k: sname('p3e'), m: '<b>' + esc('A pressure tap block or a T-fitting.') + '</b> ' + md(L3e || ''), label: 'Pressure sensor', shot: function (t0) { look(t0, { parts: ['psens'], min: 60 }); }, fn: function (t0) { return mount('psens', t0 + .2); } });
         did = true;
       } else if (/^p3[ihfg]$/.test(id)) {
-        did = true;   // the sensor's plumbing: the runbook's own steps; the model has no pipes to show it on
+        /* the sensor's plumbing: the model has no pipes to show it on, so its part guide's steps by title */
+        if (guide(id).length) beat({ k: sname(id), m: gtitles(id), label: title(id), shot: function (t0) { look(t0, { parts: ['psens'], min: 64 }); }, fn: function (t0) { pLab('psens', t0, 2.5); return t0 + 1; } });
+        did = true;
       } else if (id === 'p3k' || id === 'p4k' || id === 'p4m' || id === 'p4z') {
         caption(id, id === 'p3k' ? function (t0) { area(t0, 'boiler'); } : whole);
         did = true;
@@ -533,6 +545,7 @@ window.W3DFilm = (function () {
         did = true;
       } else if (id === 'p5a') {
         var gsc = guide('p5a');
+        if (gsc.length > 1) beat({ k: sname('p5a'), m: gtitles('p5a', function (x) { return x.t === gsc[gsc.length - 1].t; }), label: 'Screen housing', shot: function (t0) { look(t0, { parts: ['screen'], dir: [-.35, .45, 1], min: 80 }); } });
         beat({ k: sname('p5a'), m: gsc.length ? gmain(gsc[gsc.length - 1]) : md(title('p5a')), label: 'Screen', shot: function (t0) { look(t0, { parts: ['screen'], dir: [-.35, .45, 1], min: 80 }); }, fn: function (t0) { var e = mount('screen', t0 + .2); return flush('screen', e); } });
         did = true;
       } else if (id === 'p5b') {
@@ -541,7 +554,7 @@ window.W3DFilm = (function () {
           fn: function (t0) {
             pOff('x:funnel', t0 + .2, .001, [0, 120, 0], [0, 120, 0]); pOp('x:funnel', t0 + .2, .45, 0, 1); pOff('x:funnel', t0 + .3, .9, [0, 120, 0], [0, 0, 0]);
             var a = t0 + 1.35;
-            lidParts.forEach(function (id) { if (/^x:scr/.test(id)) return; pOff(id, a, .001, [0, 140, 0], [0, 140, 0]); pOp(id, a, .45, 0, id === 'cup' ? (tparts.cup ? 1 : P.cup && P.cup.d.ctx ? .22 : 0) : 1); pOff(id, a + .1, .85, [0, 140, 0], [0, 18, 0]); pOff(id, a + 1.05, .6, [0, 18, 0], [0, 0, 0]); });
+            lidParts.forEach(function (id) { pOff(id, a, .001, [0, 140, 0], [0, 140, 0]); pOp(id, a, .45, 0, id === 'cup' ? (tparts.cup ? 1 : P.cup && P.cup.d.ctx ? .22 : 0) : 1); pOff(id, a + .1, .85, [0, 140, 0], [0, 18, 0]); pOff(id, a + 1.05, .6, [0, 18, 0], [0, 0, 0]); });
             present.cup = true;
             act(a + 1.65, .001, function (p) { if (p >= 1) open = false; });
             var c = a + 1.1;
@@ -600,7 +613,7 @@ window.W3DFilm = (function () {
         ['x:cover', 'x:scr1', 'x:scr2', 'x:funnel'].forEach(function (id) { pOp(id, t0 + .2, .8, 1, id === 'x:cover' ? .1 : 0); });
         Object.keys(stkOn).forEach(function (p) { if (!stkShown[p] && WR['S:' + p]) { stkShown[p] = true; bring(p, t0 + .2); wOp('S:' + p, t0 + .3, .6, 0, 1); } });
         WKEYS.forEach(function (k) { if (/^F:/.test(k) && !SI && (rel[k.slice(2)] || {}).nb === '') wOp(k, t0 + .2, .6, .7, 0); });
-        act(t0 + .9, .001, function (p) { if (p >= 1) flowOn = true; });
+        act(t0 + .9, 1.9, function (p) { if (p < 1) flowOn = true; });
         return t0 + 1.2;
       }
     });
