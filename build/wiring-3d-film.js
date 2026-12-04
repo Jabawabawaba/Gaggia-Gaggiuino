@@ -264,10 +264,16 @@ window.W3DFilm = (function () {
       wBend(k, end, at, .35, 1, 0);
       return at + .45;
     }
+    /* the waiting connectors go on one at a time; a wire that shares its connector with one of them goes on with it */
     function flush(pid, s, gapT) {
-      var w = waiting[pid] || []; waiting[pid] = [];
-      w.forEach(function (x, i) { plugOn(x.k, x.end, s + i * (gapT || .3)); });
-      return s + w.length * (gapT || .3) + .3;
+      var w = waiting[pid] || [], at = {}, n = 0; waiting[pid] = [];
+      w.forEach(function (x) {
+        var t = x.sh && at[x.sh] != null ? at[x.sh] : null;
+        if (t != null) { wHl(x.k, t - .1, .8); wBend(x.k, x.end, t, .35, 1, 0); }
+        else { t = s + n++ * (gapT || .3); plugOn(x.k, x.end, t); }
+        at[x.k.slice(2)] = t;
+      });
+      return s + n * (gapT || .3) + .3;
     }
 
     /* a new run goes in: its first connector on, the wire laid along its route, its second connector on. An end whose
@@ -276,29 +282,45 @@ window.W3DFilm = (function () {
     plan.forEach(function (pl) { totalIn += pl.runs.length; });
     if (has('p3d')) defer.TC = 'p3d';
     function runsAt(id) { var out = []; plan.forEach(function (pl) { if (pl.s && pl.s.id === id) pl.runs.forEach(function (r) { if (!inst[r] && (!defer[r] || defer[r] === id)) out.push(r); }); }); if (has(id)) Object.keys(defer).forEach(function (r) { if (defer[r] === id && !inst[r] && out.indexOf(r) < 0 && cx.S.tw[r]) out.push(r); }); return out; }
-    var onTerm = {}, skipConn = {};
-    var LOOSE = { sock: 'its socket end goes on once the socket is in the enclosure', pcb: 'its PCB end goes on in the plug-in step', screen: 'its screen end goes on with the screen', cup: 'its cup warmer end goes on with the cover', ssr: 'its SSR end goes on once the SSR is in' };
+    /* two wires crimped into one connector (the data's share, where the end is a connector "for two wires" or "two
+       leads", not a piggyback or a splice): the second one to go in goes into the connector the first put on */
+    var skipConn = {}, RUN = {}, TWO = /\b(two|three) (wires|leads)\b/i;
+    (v.runs || []).forEach(function (r) { RUN[r.id] = r; });
+    function coOn(id, i) {
+      var r = RUN[id], sh = r && r.share && r.share[i];
+      if (!sh || !sh.length || !TWO.test((r.ends || [])[i] || '')) return null;
+      for (var n = 0; n < sh.length; n++) {
+        var q = RUN[sh[n]], qs = (q && q.share) || [[], []];
+        if (!q || !inst[q.id]) continue;
+        var j = qs[0].indexOf(id) >= 0 ? 0 : qs[1].indexOf(id) >= 0 ? 1 : -1;
+        if (j >= 0 && TWO.test((q.ends || [])[j] || '')) return { id: q.id, lab: (q.lab || [])[j] && q.lab[j] !== q.id ? q.lab[j] : '' };
+      }
+      return null;
+    }
+    var LOOSE ={ sock: 'its socket end goes on once the socket is in the enclosure', pcb: 'its PCB end goes on in the plug-in step', screen: 'its screen end goes on with the screen', cup: 'its cup warmer end goes on with the cover', ssr: 'its SSR end goes on once the SSR is in' };
     function install(id, stepId) {
       var k = 'T:' + id, o = WR[k];
       if (!o || inst[id] || !cx.S.tw[id]) return;
       inst[id] = true; nIn++;
-      var ends = [o.w.a, o.w.b].map(endPart), loose = [false, false], br = [], notes = [];
+      var ends = [o.w.a, o.w.b].map(endPart), loose = [false, false], br = [], notes = [], wt = [null, null];
       ends.forEach(function (pid, i) {
         if (!pid || present[pid]) return;
-        if (MT[pid]) { loose[i] = true; (waiting[pid] || (waiting[pid] = [])).push({ k: k, end: i }); if (LOOSE[pid] && notes.indexOf(LOOSE[pid]) < 0) notes.push(LOOSE[pid]); }
+        if (MT[pid]) { loose[i] = true; wt[i] = { k: k, end: i }; (waiting[pid] || (waiting[pid] = [])).push(wt[i]); if (LOOSE[pid] && notes.indexOf(LOOSE[pid]) < 0) notes.push(LOOSE[pid]); }
         else if (P[pid] && (tparts[pid] || fparts[pid])) br.push(pid);
       });
       var same = [false, false];
       [o.w.a, o.w.b].forEach(function (tn, i) {
-        if (loose[i] || !ckind(tn)) return;
-        var lab = (o.w.lab || [])[i], prev = onTerm[tn];
-        if (prev && (ckind(tn) === 'fork' || (lab && prev.lab === lab))) { same[i] = true; skipConn[k + '|' + i] = 1; notes.push('it shares its ' + (lab && lab !== id ? lab + ' ' : '') + (ckind(tn) === 'fork' ? 'fork' : 'connector') + ' with ' + prev.id + ', already on'); }
-        else onTerm[tn] = { lab: lab, id: id };
+        var p = coOn(id, i); if (!p) return;
+        var lab = (o.w.lab || [])[i] || ((RUN[id] || {}).lab || [])[i] || '';
+        if (lab === id) lab = '';
+        skipConn[k + '|' + i] = 1;
+        if (wt[i]) wt[i].sh = p.id; else same[i] = true;
+        notes.push('it shares ' + (lab ? 'its ' + lab + ' ' : p.lab ? 'the ' + p.lab + ' ' : 'a ') + (ckind(tn) === 'fork' ? 'fork' : 'connector') + ' with ' + p.id + (wt[i] ? '' : ', already on'));
       });
       var live = ends.indexOf('l4b') >= 0 ? sents(lines('p4i').filter(function (q) { return /L4b stays loose/.test(q); })[0] || '').filter(function (q, i) { return i < 2 && /L4b|live/.test(q); }).join(' ').trim() : '';
       var m = '<b>' + esc(id) + '</b> · ' + esc(cx.runText(id) || '') + (notes.length ? '. ' + esc(notes.join('; ').replace(/^./, function (c) { return c.toUpperCase(); })) : '') + (live ? '. ' + md(live) : '');
       beat({
-        k: 'In ' + nIn + ' of ' + totalIn + ' · ' + (stepId ? sname(stepId) : 'Also on the map'), m: m, label: id, d: live || same[0] || same[1] ? rt(m) : 0, gap: .12,
+        k: 'In ' + nIn + ' of ' + totalIn + ' · ' + (stepId ? sname(stepId) : 'Also on the map'), m: m, label: id, d: live || same[0] || same[1] || (wt[0] && wt[0].sh) || (wt[1] && wt[1].sh) ? rt(m) : 0, gap: .12,
         shot: function (t0) { look(t0, { keys: [k], parts: br, min: 46, k: 1.22 }); },
         fn: function (t0) {
           var s = t0 + .2, D = clamp(.6 + o.len / 280, .75, 1.45);
@@ -399,7 +421,10 @@ window.W3DFilm = (function () {
     [['p2d', ['swP', 'swB', 'swS', 'housing']], ['p2e', ['swP', 'housing']], ['p2e2', ['swP', 'housing']], ['p2f', ['sock']], ['p2g', ['pump']]].forEach(function (x) {
       if (!has(x[0])) return;
       var ps = x[1].filter(function (id) { return present[id]; }), sh = function (t0) { look(t0, { parts: ps, min: 70 }); }, hl = function (t0) { ps.forEach(function (id) { pHl(id, t0, 2.6); }); return t0 + 1.2; };
-      if (guide(x[0]).length > 1) beat({ k: sname(x[0]), m: gtitles(x[0]), label: title(x[0]), shot: sh, fn: hl });
+      /* on Plug-and-Play the harness brings the earth wires, so the inlet step is the inlet alone (the runbook's line for it) */
+      var cw = !SI && x[0] === 'p2f' && lines('p2f').filter(function (q) { return /Plug-and-Play/.test(q); })[0];
+      if (cw) beat({ k: sname(x[0]), m: md(cw), label: title(x[0]), shot: sh, fn: hl });
+      else if (guide(x[0]).length > 1) beat({ k: sname(x[0]), m: gtitles(x[0]), label: title(x[0]), shot: sh, fn: hl });
       else caption(x[0], sh, hl);
     });
     /* Plug-and-Play wiring: the old harness comes out here (the runbook's Phase 2), a part of the machine at a time.
@@ -792,7 +817,7 @@ window.W3DFilm = (function () {
       H.walls(false);
       cx.view._film(null);
     }
-    var out = { end: END, render: render, dispose: dispose, _dbg: { acts: acts, shots: shots, S: S, b: b } };
+    var out = { end: END, render: render, dispose: dispose, _dbg: { acts: acts, shots: shots, S: S, b: b, CN: CN } };
     api.last = out;
     return out;
   }
