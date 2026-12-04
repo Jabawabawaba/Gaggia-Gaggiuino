@@ -144,7 +144,8 @@ def qd_pair(c, ax, fem, fcol="nylonR", mcol="nylonR"):
     side fem (+1 or -1 along the axis) and a fully insulated (shielded) male on the other, as the official cut list
     names them (GC_P v1.0: "Quick Disconnect Female 6.3mm", "Quick Disconnect Male Shielded 6.3mm"). A sliver of the
     male's brass tab shows at the joint. Each body's far end is a round barrel where its wires go in, 13.5 mm out.
-    Colors as this site's crimp guide gives them (red for one 18 AWG wire, blue for two); the cut list gives none"""
+    Colors as the official parts list gives them for its flags and this site's crimp guide does (red for one 18 AWG
+    wire, blue for two); the cut list gives none"""
     u = {"x": X, "y": Y, "z": Z}[ax]
     at = lambda t: add(c, mul(u, t))
     return [box(at(fem * 5.5), _along(ax, 8, 6.4, 9), fcol), cyl(at(fem * 11.5), 2.9, 4, fcol, a=ax),
@@ -471,7 +472,8 @@ def build(fam, volts, shelly=False):
         for pid, nm, y, z, lab in (("x1b", "X1b in L4b: the lamps' switched line", 74, 56, "X1b"), ("x1a", "X1a in L2b: the boiler lamp's heater side", 62, 46, "X1a")):
             x = -wall_x(z) + 16
             # the lamps' leads come in from the front on the male, the harness's L2b or L4b from behind on the female
-            m.part(pid, nm, qd_pair((x, y, z), "z", -1), lp=(x, y + 10, z), short=lab)
+            # (X1b's male holds both lamps' leads: blue, the official parts list's color for two wires)
+            m.part(pid, nm, qd_pair((x, y, z), "z", -1, mcol="nylonB" if pid == "x1b" else "nylonR"), lp=(x, y + 10, z), short=lab)
             m.t(f"{pid}:lamp", (x, y, z + 14), Z, pid, "", ("LW1",), lead=6)
             m.t(f"{pid}:hx", (x, y, z - 14), NZ, pid, "", ("LW1",), lead=6)
         # N1a's female (two wires) above, the pump fuse lead's P2b male from below
@@ -502,7 +504,7 @@ def build(fam, volts, shelly=False):
         "Ba": ((btp[0] - 22, btp[1] + 14, btp[2] - 8), ("BTL",)), "Bb": ((btp[0] - 22, btp[1] + 14, btp[2] + 8), ("BTL",)),
         "Sa": ((rx - 40, ry - 14, rz + 26), ("RL",)), "Sb": ((rx - 40, ry + 12, rz + 26), ("RL",)),
         "Pb": ((px - 30, py - 30, pz - 22), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),
-        "B4": ((-14, 124, TIP - 14), ("FC", "FL")), "S4": ((43, 117, TIP - 8), ("FR",)), "S5": ((58, 84, TIP - 16), ("FR",)),
+        "B4": ((-14, 124, TIP - 8), ("FC", "FL")), "S4": ((43, 117, TIP - 8), ("FR",)), "S5": ((58, 84, TIP - 16), ("FR",)),
         # Classic
         "P1-2": ((36, 100, TIP - 10), ("FR", "FC")), "1": ((48, 122, TIP - 14), ("FR",)), "2": ((48, 78, TIP - 14), ("FR",)),
         "3": ((14, 126, TIP - 12), ("FC",)), "P3-4": ((12, 100, TIP - 8), ("FC",)), "F": ((px + 6, py - 36, pz - 10), ("PU",)),
@@ -668,6 +670,9 @@ def route(m, ta, tb, lv, idx):
         return [pa, ea, mid, eb, pb]
     if d < 112 and shared:
         up = norm(add(add(norm(A["e"]), norm(B["e"])), [0, .6, 0]))
+        if A["zone"] == "sw" and B["zone"] == "sw":
+            # a jumper between two switches arcs up behind them, not back over the boiler
+            up = norm([0, 1, -.15])
         o = offsets(idx)
         mid = add(add(lerp(ea, eb, .5), mul(up, min(16.0, 4 + d * .14))), mul(o, .5))
         return [pa, ea, mid, eb, pb]
