@@ -495,6 +495,15 @@ h2{font:600 22px/1.1 var(--f-display);letter-spacing:.05em;text-transform:upperc
 .item{scroll-margin-top:84px;transition:background-color .5s ease}
 .item.hit{background:var(--accent-soft)}
 .i-how{margin:0;color:var(--muted);font-size:14.5px;max-width:62ch}
+.i-set{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:2px 0 0;font-size:14px}
+.i-setk{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.i-set .sw{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--surface)}
+.i-set .sw b{font-weight:700}
+.i-set .sw.chg{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.i-set .sw em{font-style:normal;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-left:2px}
+.g-now .i-set{font-size:16px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.g-now .i-set .sw{padding:4px 10px}
+.g-now .i-set .sw.chg{border-width:2px}
 .i-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .maplk{font-size:13.5px;margin-left:4px}
 .tag{font:600 10.5px/1 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;padding:4px 6px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
@@ -1258,6 +1267,7 @@ a[href="#"]{pointer-events:none;color:var(--muted);text-decoration:none}
   .i-title{font-size:10.5pt}
   .i-how{font-size:9pt;color:#222}
   .tag{border:.5pt solid #000;background:#fff;color:#000}
+  .i-set .sw{border:.5pt solid #000;background:#fff;color:#000}.i-set .sw em{display:none}
   .exp{font-size:9pt}
   .pline{font-size:9.5pt}
   .pblank{display:inline-block;width:32mm;border-bottom:.6pt solid #000;margin-right:4mm;vertical-align:-1mm}
@@ -1518,7 +1528,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   var SECTIONS=[
     {id:'a',name:'Before you measure',intro:'Get the machine safe and the meter ready.',fig:[['d','cord'],['d','meter']],items:[
       {id:'a1',t:'Cord out of the wall and out of the machine',how:'Both ends. The inlet pins are your probe points for the next sections.',type:'check'},
-      {id:'a2',t:'Meter set to resistance or continuity',how:'Lowest Ω range. Touch the leads together and enter that reading under Meter leads above.',type:'check'},
+      {id:'a2',t:'Meter set to resistance or continuity',how:'Lowest Ω range. An auto-ranging meter with no dial can stay on Auto for every check here: the cord is out, so it reads ohms. Where a check says lowest or highest range, that\'s for meters with a dial. Touch the leads together and enter that reading under Meter leads above. Wait for each reading to settle before you enter it, and go by the number, not the beep.',type:'check'},
       {id:'a3',t:'Wiring complete and every connector seated',how:'Every wire on the wiring page fitted, including the PCB spades J10 to J13 and the J4, J7 and J9 plugs. The PCB stays connected unless a check says otherwise.',type:'check'},
       {id:'a4',when:'GC 120',t:'Three-pin inlet and earth wiring fitted',how:'Most 120 V Classics left the factory with a two-pin cord and no earth. The official machine-specific guide covers the retrofit: a C14 three-pin inlet and earth wires to the boiler and cup tray. The earth checks below assume it\'s done.',type:'check'}
     ]},
@@ -1591,14 +1601,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       {id:'e27',when:'SI GC',t:'PCB J12 ↔ the pump terminal Pb came off',how:'Wire P.',type:'low',fix:'Check wire P on the pump.'},
       {id:'e28',when:'SI GC',t:'Valve\'s right spade ↔ inlet N',how:'The valve\'s neutral side: its right spade holds two wires, one to connector F and one to the power switch\'s spade 8, and F returns through the boiler\'s 184 °C thermal fuse. This proves the F wire went back on after c6.',type:'low',fix:'Check both wires on the valve\'s right spade and connector F at the pump.'}
     ]},
-    {id:'f',name:'Low-voltage inputs',intro:'Unplug the J7 and J9 plugs from the PCB and probe the plug pins, so the board itself isn\'t in the reading.',
+    {id:'f',name:'Low-voltage inputs',intro:'Unplug both the J7 and J9 plugs from the PCB and probe the loose plugs\' pins from the front, so the board itself isn\'t in the reading. Probing the board, its header or its solder joints, reads the board\'s own circuits instead (about 10 kΩ on J7). Each check says which switches to flip first.',
       fig:[['d','pcbw',{on:['J7','J9'],note:{J7:'Brew and steam switches: unplug it, then probe its pins',J9:'SSR control: unplug it, then probe its pins'},cap:'J7 and J9 on the PCB, laid out as the official board label drawing shows them. Probe the pins of the plugs you pulled off, not the board.'}],['d','ssr']],items:[
-      {id:'f1',t:'Brew ON: J7 B ↔ J7 GND',how:function(v){return 'Through the brew switch and '+(v.fam==='GC'?'the ground jumper between the switch commons.':'the ground wire on its spade 2.')},type:'low',tags:['Brew ON','Plugs off'],fix:'Check the B wire, the brew switch spades and the ground wires.'},
-      {id:'f2',t:'Brew OFF: J7 B ↔ J7 GND',how:'',type:'open',tags:['Brew OFF','Plugs off'],fix:'Signal and ground sit on spades that are always connected. Compare the spade numbers with the wiring page.'},
-      {id:'f3',t:'Steam ON: J7 S ↔ J7 GND',how:function(v){return v.fam==='GC'?'Through the steam switch: J7 GND sits on its P(3-4) spade.':'Through the steam switch and the ground jumper from the brew switch.'},type:'low',tags:['Steam ON','Plugs off'],fix:function(v){return v.fam==='GC'?'Check the S wire, the steam switch spades and J7 GND on P(3-4).':'Check the S wire, the steam switch spades and the ground jumper.'}},
-      {id:'f4',t:'Steam OFF: J7 S ↔ J7 GND',how:'',type:'open',tags:['Steam OFF','Plugs off'],fix:'Signal and ground are on the wrong spades. Compare them with the wiring page.'},
+      {id:'f1',t:'Brew ON: J7 B ↔ J7 GND',how:function(v){return 'Brew switch on. Through the brew switch and '+(v.fam==='GC'?'the ground jumper between the switch commons.':'the ground wire on its spade 2.')},type:'low',tags:['Brew ON','Plugs off'],fix:'Check the B wire, the brew switch spades and the ground wires.'},
+      {id:'f2',t:'Brew OFF: J7 B ↔ J7 GND',how:'Same two pins, brew switch off.',type:'open',tags:['Brew OFF','Plugs off'],fix:'Signal and ground sit on spades that are always connected. Compare the spade numbers with the wiring page.'},
+      {id:'f3',t:'Steam ON: J7 S ↔ J7 GND',how:function(v){return 'Steam switch on. '+(v.fam==='GC'?'Through the steam switch: J7 GND sits on its P(3-4) spade.':'Through the steam switch and the ground jumper from the brew switch.')},type:'low',tags:['Steam ON','Plugs off'],fix:function(v){return v.fam==='GC'?'Check the S wire, the steam switch spades and J7 GND on P(3-4).':'Check the S wire, the steam switch spades and the ground jumper.'}},
+      {id:'f4',t:'Steam OFF: J7 S ↔ J7 GND',how:'Same two pins, steam switch off.',type:'open',tags:['Steam OFF','Plugs off'],fix:'Signal and ground are on the wrong spades. Compare them with the wiring page.'},
       {id:'f5',t:'J9 R1 pin ↔ SSR + terminal',how:'The SSR control wire.',type:'low',tags:['Plugs off'],fix:'R1 must go to the SSR\'s + control terminal.'},
-      {id:'f6',t:'J9 GND pin ↔ SSR − terminal',how:'',type:'low',tags:['Plugs off'],fix:'GND must go to the SSR\'s − control terminal.'},
+      {id:'f6',t:'J9 GND pin ↔ SSR − terminal',how:'The SSR control ground wire.',type:'low',tags:['Plugs off'],fix:'GND must go to the SSR\'s − control terminal.'},
       {id:'f7',t:'Each J7 pin ↔ chassis',how:'B, S and GND against bare metal. Enter the lowest reading.',type:'open',tags:['Plugs off'],fix:'A low-voltage wire touches the frame. Find the pinch.'},
       {id:'f8',t:function(v){return v.shelly?'Each J7 pin ↔ inlet L, the Shelly\'s O terminal, then inlet N, brew and steam on':'Each J7 pin ↔ inlet L, then inlet N, brew and steam on'},how:function(v){return (v.path==='SI'?'The brew and steam switches carry mains on some spades and the signals on others. ':'The power switch carries mains right beside the signal switches. ')+'This catches a signal wire on a mains spade. '+(v.shelly?'Nine readings: the Shelly\'s O terminal covers the switched side the inlet can\'t reach. Enter the lowest.':'Six readings; enter the lowest.')+(okWhen('GCP 230 ECO SH',v)?' A spring-back power switch: hold it on.':'')},type:'open',tags:['Power ON','Brew ON','Steam ON','Plugs off'],fix:'A low-voltage wire sits on a mains spade. Don\'t power it until it\'s moved.'},
       {id:'f9',t:function(v){return v.shelly?'Each J7 pin ↔ inlet L, the Shelly\'s O terminal, then inlet N, brew and steam off':'Each J7 pin ↔ inlet L, then inlet N, brew and steam off'},how:function(v){return 'The same '+(v.shelly?'nine':'six')+' readings with both switches off; enter the lowest. A signal wire on the wrong throw of a switch only meets mains in one position, so this catches what f8 can\'t.'+(okWhen('GCP 230 ECO SH',v)?' A spring-back power switch: hold it on.':'')},type:'open',tags:['Power ON','Brew OFF','Steam OFF','Plugs off'],fix:'A low-voltage wire meets mains with the switches off: it\'s probably on the wrong throw. Compare the spade numbers with the wiring page.'}
@@ -2793,6 +2803,39 @@ var RBF=(function(){
     return null;
   }
 
+  /* ---------- what to set before each check ----------
+     The switch positions and plugs each check needs, from its tags (Power, Brew, Steam ON or OFF; Plugs off; Leads
+     off; J4 unclamped) and its section's own rule (Components: power switch off; Shorts: power switch on). Walking the
+     checks in order from everything off and plugged in marks the ones that change from the check before, so a switch
+     that has to be flipped is never left to a small tag. */
+  var SWS=[['Power','Power switch'],['Brew','Brew switch'],['Steam','Steam switch']],SECSW={c:{Power:'OFF'},d:{Power:'ON'}};
+  function setups(){
+    var cur={Power:'OFF',Brew:'OFF',Steam:'OFF',plugs:'on'},out={};
+    SECTIONS.forEach(function(s){s.items.filter(vis).forEach(function(it){
+      var t=it.tags||[],a=[];
+      SWS.forEach(function(w){
+        var want=t.indexOf(w[0]+' ON')>=0?'ON':t.indexOf(w[0]+' OFF')>=0?'OFF':(it.type!=='check'&&SECSW[s.id]&&SECSW[s.id][w[0]])||null;
+        if(!want)return;a.push({k:w[0],n:w[1],v:want,chg:cur[w[0]]!==want,sw:1});cur[w[0]]=want;
+      });
+      if(t.indexOf('Plugs off')>=0){a.push({k:'plugs',n:'J7 and J9 plugs',v:'off the board',chg:cur.plugs!=='off'});cur.plugs='off'}
+      if(it.id==='g17')cur.plugs='on';
+      if(t.indexOf('Leads off')>=0)a.push({k:'leads',n:'The part\'s leads',v:'off',chg:true});
+      if(t.indexOf('J4 unclamped')>=0)a.push({k:'j4',n:'Thermocouple wires',v:'unclamped from J4',chg:true});
+      out[it.id]=a;
+    })});
+    return out;
+  }
+  var SETS={};
+  function setLine(it){
+    var a=SETS[it.id]||[];if(!a.length)return '';
+    return '<p class="i-set"><span class="i-setk">Set first</span>'+a.map(function(x){return '<span class="sw'+(x.chg?' chg':'')+'">'+esc(x.n)+' <b>'+esc(x.v)+'</b>'+(x.chg&&x.sw?' <em>flip it</em>':'')+'</span>'}).join('')+'</p>';
+  }
+  function fixText(it){
+    var f=val(it.fix)||'',a=(SETS[it.id]||[]).filter(function(x){return x.sw});
+    if(!f)return '';
+    return a.length?'First make sure: '+a.map(function(x){return x.n.toLowerCase()+' '+x.v}).join(', ')+'. Then: '+f:f;
+  }
+
   /* ---------- render ---------- */
   function itemHtml(it,r){
     var v=r.vals[it.id]||{},res=result(it,r);
@@ -2808,14 +2851,14 @@ var RBF=(function(){
         '<span class="res '+(res||'')+'" data-res="'+it.id+'">'+(res==='pass'?'Pass':res==='fail'?'Fail':'—')+'</span>';
     }
     return '<div class="item" id="'+it.id+'" data-item="'+it.id+'" data-r="'+(res||'')+'">'+
-      '<div class="i-main"><div class="i-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+(val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
+      '<div class="i-main"><div class="i-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+setLine(it)+(val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
       '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-exp="'+it.id+'">'+esc(expText(it,r))+'</span>':'')+'<button type="button" class="linkbtn gomap" data-gmap="'+it.id+'">Check it on the map</button>'+mapLink(it)+'</div></div>'+
       '<div class="i-side">'+side+'</div>'+
       '<div class="pline print-only" data-pline="'+it.id+'">'+plineHtml(it,r)+'</div>'+
-      '<p class="fix" data-fix="'+it.id+'"'+(res==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p></div>';
+      '<p class="fix" data-fix="'+it.id+'"'+(res==='fail'&&it.fix?'':' hidden')+'>'+esc(fixText(it))+'</p></div>';
   }
   function renderAll(){
-    var r=run();
+    var r=run();SETS=setups();
     $('runs').innerHTML=state.runs.map(function(x){return '<button type="button" class="runchip" data-run="'+x.id+'" aria-pressed="'+(x.id===r.id)+'">'+esc(x.label)+(x.created?', '+esc(x.created):'')+'</button>'}).join(' ');
     $('delrun').hidden=state.runs.length<2;
     $('leads').value=r.leads!=null?r.leads:'';
@@ -3274,11 +3317,12 @@ var RBF=(function(){
       return '<div class="gn-top"><span class="gn-pos">Check '+(i+1)+' of '+L.length+'</span><span class="gn-sec'+(isNew?' new':'')+'">'+(isNew&&started?'New section: ':'')+esc(s.name)+'</span></div>'+
         '<p class="gn-intro">'+esc(val(s.intro))+'</p>'+
         '<div class="gn-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+
+        setLine(it)+
         (val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
         (p?'<ul class="gn-probes" aria-label="Where the probes go">'+side(p,'a')+side(p,'b')+'</ul>':'')+
         '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-gexp>'+esc(expText(it,run()))+'</span>':'')+'</div>'+
         '<div class="gn-in">'+controls(it)+'</div>'+
-        '<p class="fix" data-gfix'+(rs==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p>'+
+        '<p class="fix" data-gfix'+(rs==='fail'&&it.fix?'':' hidden')+'>'+esc(fixText(it))+'</p>'+
         '<div class="gn-nav"><button type="button" class="gbtn" data-gnav="back"'+(i===0?' disabled':'')+'>Back</button><button type="button" class="gbtn'+(rs==='pass'?' primary':'')+'" data-gnav="fwd">'+fwd(rs)+'</button>'+
         '<a class="gn-inlist" href="#'+it.id+'" data-ginlist="'+it.id+'">See it in the list</a></div>';
     }
