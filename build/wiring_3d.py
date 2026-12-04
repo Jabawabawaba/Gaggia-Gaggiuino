@@ -40,12 +40,16 @@ What is certain and what is this site's reading:
   the 3-way valve sits right behind the boiler, centre to a little left, with a nut on top of its stem and a clear
   tube leaving from there to the left. The official photos show the same black block and nut there on the original
   Classic and on a finished Plug-and-Play machine; on the Classic Pro photo there is only a dark shape under the
-  hoses, which is consistent. The Pro family's chassis earth is two small terminals on a steel face of the frame
-  right behind the boiler, right of centre, behind the steam pipe's loop: one earth lead plainly ends there and a
-  second runs to the same spot. Whether the two tabs sit one above the other can't be told from the photo; they are
-  drawn that way. The official photos don't clearly show this point. The power socket is on the upper part of the
-  rear wall, a little below the vents, with the pump below and in front of it; how much wall is below it can't be
-  told. The valve's three spades are drawn on top of it for clarity: no photo shows its connector side.
+  hoses, which is consistent. The power socket is on the upper part of the rear wall, a little below the vents, with
+  the pump below and in front of it; how much wall is below it can't be told.
+- From the same builder's photo taken from the back with the pump out, and his own account (December 2026): an
+  E24's chassis earth is two male tabs sticking out sideways, toward the middle of the machine, from the right-hand
+  edge of the pump's tray, the steel plate the pump sits on in the back left of the machine, at the tray's end
+  nearest the boiler. The model takes that for the whole Pro family. The 3-way valve's connector
+  side faces the machine's left: its plug housings sit there and their wires leave toward the left wall. The tray's
+  size and height, and the spades' layout on that side (the official drawing's connector-side view: earth on top,
+  the coil's two spades below), are this site's. The original Classic's valve keeps its spades on top for clarity:
+  no photo shows its connector side.
 - The pump. Pro family: lying left to right behind the boiler, outlet to the left. Original Classic: in the rear left
   corner, standing up, with its brass outlet elbow pointing right, as the official photo of an opened Classic shows.
   Where its two spades are is not from a photo on either machine.
@@ -347,28 +351,43 @@ def build(fam, volts, shelly=False):
     m.t("rf:L", (stp[0], stp[1] + 9, stp[2] + 8), Y, "rf", "", ("BTB",), lead=8)
     m.t("rf:R", (stp[0], stp[1] + 9, stp[2] - 8), Y, "rf", "", ("BTB",), lead=8)
     # ----- 3-way valve: right behind the boiler, centre to a little left, low on the group; a nut on top of its
-    # stem, and a clear tube leaving from there to the left (see the notes at the top for what each photo shows). Its
-    # three spades are drawn on top for clarity: the real connector side can't be seen in any of the photos.
+    # stem, and a clear tube leaving from there to the left (see the notes at the top for what each photo shows)
     vx, vz = -14.0, -15.0
-    m.part("sol", "3-way solenoid valve", [box((vx, 20, vz), (26, 28, 26), "black"), cyl((vx, 4, vz), 9, 8, "brass"),
-                                           cyl((vx, 37.5, vz), 4.5, 7, "steel"),
-                                           tube([(vx, 41, vz), (vx - 7, 47, vz + 2), (vx - 22, 45, vz + 5), (vx - 36, 36, vz + 9)], 2.4, "silicone"),
-                                           spade((vx - 6, 42, vz - 5), Y), spade((vx + 6, 42, vz - 5), Y), spade((vx, 42, vz + 7), Y)],
-           lp=(vx, 52, vz), short="3-way valve")
+    sol = [box((vx, 20, vz), (26, 28, 26), "black"), cyl((vx, 4, vz), 9, 8, "brass"), cyl((vx, 37.5, vz), 4.5, 7, "steel"),
+           tube([(vx, 41, vz), (vx - 7, 47, vz + 2), (vx - 22, 45, vz + 5), (vx - 36, 36, vz + 9)], 2.4, "silicone")]
+    if gc:
+        # the original Classic: no photo shows its valve's connector side, so its spades are drawn on top for clarity
+        SOLT = {"sol:L": ((vx - 6, 42, vz - 5), Y), "sol:R": ((vx + 6, 42, vz - 5), Y), "sol:gnd": ((vx, 42, vz + 7), Y)}
+        sol += [spade(p, e) for p, e in SOLT.values()]
+    else:
+        # the Pro family: the coil's connector side faces the machine's left, as the builder's E24 photo taken from the
+        # back with the pump out shows it (the plug housings sit on that side and their wires leave toward the left
+        # wall). Laid out as the official drawing's "View: Connector Side" draws it: earth on top, the coil's two
+        # spades below it, L to the rear and R to the front as seen from that side
+        sfx = vx - 13
+        SOLT = {"sol:gnd": ((sfx - 8, 28, vz), NX), "sol:L": ((sfx - 8, 13, vz - 7), NX), "sol:R": ((sfx - 8, 13, vz + 7), NX)}
+        sol += [spade(SOLT["sol:gnd"][0], NX), box((sfx - 4, 13, vz - 7), (8, 6.3, .9), "steel"), box((sfx - 4, 13, vz + 7), (8, 6.3, .9), "steel")]
+    m.part("sol", "3-way solenoid valve", sol, lp=(vx, 52, vz), short="3-way valve")
     # (zones: short leads to the neutral splice and the chassis tabs join it directly; on the original Classic, whose
     # pump sits right beside it, so do the pump's and the pump fuse's)
-    m.t("sol:L", (vx - 6, 42, vz - 5), Y, "sol", "L", ("VN", "BTB"), lead=8, zone="bt")
-    m.t("sol:R", (vx + 6, 42, vz - 5), Y, "sol", "R", ("VN", "BTB"), lead=8, zone="pu" if gc else "bt")
-    m.t("sol:gnd", (vx, 42, vz + 7), Y, "sol", "earth", ("VN", "BTB"), lead=8, zone="bt")
-    # ----- earth points. Pro family: two tabs on the frame right behind the boiler, right of centre (from the
-    # builder's E24 photo; drawn one above the other, which the photo can't confirm). The original Classic's drawings
-    # have no separate chassis point, so it gets none. And the cup warmer plate's tabs (the top cover, lifted off).
+    m.t("sol:L", SOLT["sol:L"][0], SOLT["sol:L"][1], "sol", "L", ("VN", "BTB"), lead=8, zone="bt")
+    m.t("sol:R", SOLT["sol:R"][0], SOLT["sol:R"][1], "sol", "R", ("VN", "BTB"), lead=8, zone="pu" if gc else "bt")
+    m.t("sol:gnd", SOLT["sol:gnd"][0], SOLT["sol:gnd"][1], "sol", "earth", ("VN", "BTB"), lead=8, zone="bt")
+    # ----- earth points. Pro family: two tabs sticking out sideways, toward the middle of the machine, from the
+    # right-hand edge of the pump's tray (the steel plate the pump sits on, in the back left of the machine), at its
+    # end nearest the boiler, where the factory earth wires plug on (the builder's E24 photos, Dec 2026, one taken from
+    # the back with the pump out, which shows the tabs' flat faces from above). Taken here for the whole Pro family;
+    # the tray's size and how high it stands are this site's. The original Classic's drawings have no separate chassis point, so it gets
+    # none. And the cup warmer plate's tabs (the top cover, lifted off).
     if not gc:
-        cgx, cgy, cgz = 18.0, 51.0, -17.0
-        m.part("chassis", "Chassis ground", [box((cgx, cgy, cgz), (16, 22, 2), "steel"), spade((cgx, cgy + 5, cgz + 9), Z), spade((cgx, cgy - 5, cgz + 9), Z)],
-               lp=(cgx, cgy + 18, cgz), short="Chassis earth")
-        m.t("chassis", (cgx, cgy + 5, cgz + 9), Z, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
-        m.t("chassis:b", (cgx, cgy - 5, cgz + 9), Z, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
+        tx0, tx1, tz0, tz1, ty = -100.0, 16.0, -110.0, -30.0, 14.0
+        tray = [box(((tx0 + tx1) / 2, ty - .8, (tz0 + tz1) / 2), (tx1 - tx0, 1.6, tz1 - tz0), "steel")]
+        TABS = {"chassis": tz1 - 6, "chassis:b": tz1 - 16}
+        for z in TABS.values():
+            tray.append(box((tx1 + 4, ty - .8, z), (8, .9, 6.3), "steel"))
+        m.part("chassis", "Chassis earth, on the pump's tray", tray, lp=(tx1 + 8, ty + 20, tz1 - 11), short="Chassis earth")
+        for nm, z in TABS.items():
+            m.t(nm, (tx1 + 8, ty - .8, z), X, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
     ux, uz = -84.0, 4.0
     m.part("cup", "Cup warmer ground", [box((ux, H + 1, uz), (22, 1.6, 16), "steel"), spade((ux - 6, H - 3, uz), NY), spade((ux + 6, H - 3, uz), NY)],
            lp=(ux, H + 10, uz), short="Cup warmer earth")
