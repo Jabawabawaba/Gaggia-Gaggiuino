@@ -301,6 +301,7 @@ def build(fam, volts, shelly=False, pb=None):
     m.t("sock:N", (sx, sy - 4, sz + 17), Z, "sock", "N", sn, lead=8)
     # ----- pump, with its 110 °C thermal fuse (the Classic's sits further left)
     px, py, pz = (-52, 46, -52) if gc else (-10, 55, -55)
+    PSP = ((px - 7, py + 4, pz - 30), (px + 7, py + 4, pz - 30))   # Pro family: the spades' tips, 8 mm out from the back face
     if gc:
         # standing up: outlet on top, its brass elbow pointing right (the official photo of an opened Classic)
         pump = [box((px, py, pz), (40, 40, 44), "black"),
@@ -313,20 +314,30 @@ def build(fam, volts, shelly=False, pb=None):
                 cyl((px - 26, py + 4, pz + 6), 9, 24, "black", a="x"),
                 cyl((px - 42, py + 4, pz + 6), 4, 10, "brass", a="x"),
                 cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
-                spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
+                # its two spades stand out of the coil's back face, toward the back of the machine (the builder's word,
+                # Dec 4); their spacing and height on that face are this site's
+                spade(PSP[0], NZ), spade(PSP[1], NZ)]
     m.part("pump", "Pump", pump, lp=(px, py + (44 if gc else 26), pz), short="Pump")
     pn = ("PU",)
     # (on the Pro family a lead to the valve can also leave by the pump's left side)
-    m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn if gc else ("PU", "PL"), lead=8)
-    m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn if gc else ("PU", "PL"), lead=8)
+    if gc:
+        m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn, lead=8)
+        m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn, lead=8)
+    else:
+        m.t("pump:A", PSP[0], NZ, "pump", "A", ("PU", "PL"), lead=8)
+        m.t("pump:B", PSP[1], NZ, "pump", "B", ("PU", "PL"), lead=8)
     # the fuse: taped to the coil; its two leads end in connectors beside the pump
-    fx, fy, fz = px + 14, py - 6, pz + 26
-    m.part("pfuse", "Pump's 110 °C fuse", [sph((px + 8, py + 6, pz + 23), 4.5, "blue"),
-                                           tube([(px + 8, py + 6, pz + 23), (px + 12, py, pz + 27), (fx - 3, fy, fz)], 1.1, "white"),
-                                           tube([(px + 8, py + 6, pz + 23), (px + 14, py + 2, pz + 27), (fx + 5, fy, fz)], 1.1, "white")],
-           of="pump", q=".fuse", lp=(px + 8, py + 16, pz + 23), short="110 °C fuse")
+    if gc:
+        fx, fy, fz, fe, fb, fs = px + 14, py - 6, pz + 26, Z, (px + 8, py + 6, pz + 23), 1
+    else:
+        # Pro family: on the coil's back face beside its spades, where the builder's photo shows it (Dec 4)
+        fx, fy, fz, fe, fb, fs = px + 24, py - 8, pz - 34, NZ, (px + 21, py + 4, pz - 24), -1
+    m.part("pfuse", "Pump's 110 °C fuse", [sph(fb, 4.5, "blue"),
+                                           tube([fb, (fb[0] + 4, fb[1] - 6, fb[2] + 4 * fs), (fx - 3, fy, fz)], 1.1, "white"),
+                                           tube([fb, (fb[0] + 6, fb[1] - 4, fb[2] + 4 * fs), (fx + 5, fy, fz)], 1.1, "white")],
+           of="pump", q=".fuse", lp=(fb[0], fb[1] + 10, fb[2]), short="110 °C fuse")
     for nm, dx in (("pf:in", -3), ("pf:out", 5), ("pf:1", -3), ("pf:2", 5), ("pf:tab", 1)):
-        m.t(nm, (fx + dx, fy, fz), Z, "pump", "", ("PU", "VN"), lead=7, own="pfuse")
+        m.t(nm, (fx + dx, fy, fz), fe, "pump", "", ("PU", "VN"), lead=7, own="pfuse")
     # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
     bx, bz = 2.0, 45.0
     boiler = [cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
@@ -554,7 +565,7 @@ def build(fam, volts, shelly=False, pb=None):
     SP = {  # Pro family
         "Ba": ((btp[0] - 22, btp[1] + 14, btp[2] - 8), ("BTL",)), "Bb": ((btp[0] - 22, btp[1] + 14, btp[2] + 8), ("BTL",)),
         "Sa": ((rx - 40, ry - 14, rz + 26), ("RL",)), "Sb": ((rx - 40, ry + 12, rz + 26), ("RL",)),
-        "Pb": ((px - 30, py - 30, pz - 22), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),
+        "Pb": ((px - 18, py - 26, pz - 36), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),  # Pb parked behind the pump
         "B4": ((-14, 124, TIP - 8), ("FC", "FL")), "S4": ((43, 117, TIP - 8), ("FR",)), "S5": ((58, 84, TIP - 16), ("FR",)),
         # Classic
         "P1-2": ((36, 100, TIP - 10), ("FR", "FC")), "1": ((48, 122, TIP - 14), ("FR",)), "2": ((48, 78, TIP - 14), ("FR",)),
@@ -562,6 +573,15 @@ def build(fam, volts, shelly=False, pb=None):
     }
     for lab, (p, near) in SP.items():
         pid = "f:" + lab
+        if lab == "Pa" and not gc:
+            # it stays on the pump's spade B, which points back: mouth toward the pump, its lead behind
+            m.part(pid, "Stock connector " + lab, qd_female(add(PSP[1], (0, 0, 7)), "z", -1, w=7.0, h=6.0, col="nylon"),
+                   lp=(PSP[1][0], PSP[1][1] + 9, PSP[1][2]), short=lab)
+            # its own lead and a run piggybacked on it both leave from its back, away from the pump
+            c = add(PSP[1], (0, 0, 7 - 13))
+            m.t(pid, add(c, (-1.5, 0, 0)), NZ, pid, lab, near, lead=6)
+            m.t(pid + "~", add(c, (1.5, 0, 0)), NZ, pid, lab, near, lead=6)
+            continue
         # a female on its stock lead (which comes in behind, +z), its mouth toward the spade that goes in (-z)
         m.part(pid, "Stock connector " + lab, qd_female(add(p, (0, 0, -6)), "z", 1, w=7.0, h=6.0, col="nylon"), lp=(p[0], p[1] + 9, p[2]), short=lab)
         m.t(pid, add(p, (0, 0, -6)), NZ, pid, lab, near, lead=6)
