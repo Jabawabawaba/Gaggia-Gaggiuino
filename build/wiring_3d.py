@@ -42,9 +42,10 @@ What is certain and what is this site's reading:
   Classic and on a finished Plug-and-Play machine; on the Classic Pro photo there is only a dark shape under the
   hoses, which is consistent. The power socket is on the upper part of the rear wall, a little below the vents, with
   the pump below and in front of it; how much wall is below it can't be told.
-- From the same builder's photo taken from the back with the pump out, and his own account (December 2026): the Pro
-  family's chassis earth is two male tabs standing up on the right-hand edge of the pump's tray, the steel plate the
-  pump sits on in the back left of the machine, at the tray's end nearest the boiler. The 3-way valve's connector
+- From the same builder's photo taken from the back with the pump out, and his own account (December 2026): an
+  E24's chassis earth is two male tabs sticking out sideways, toward the middle of the machine, from the right-hand
+  edge of the pump's tray, the steel plate the pump sits on in the back left of the machine, at the tray's end
+  nearest the boiler. The model takes that for the whole Pro family. The 3-way valve's connector
   side faces the machine's left: its plug housings sit there and their wires leave toward the left wall. The tray's
   size and height, and the spades' layout on that side (the official drawing's connector-side view: earth on top,
   the coil's two spades below), are this site's. The original Classic's valve keeps its spades on top for clarity:
@@ -372,20 +373,21 @@ def build(fam, volts, shelly=False):
     m.t("sol:L", SOLT["sol:L"][0], SOLT["sol:L"][1], "sol", "L", ("VN", "BTB"), lead=8, zone="bt")
     m.t("sol:R", SOLT["sol:R"][0], SOLT["sol:R"][1], "sol", "R", ("VN", "BTB"), lead=8, zone="pu" if gc else "bt")
     m.t("sol:gnd", SOLT["sol:gnd"][0], SOLT["sol:gnd"][1], "sol", "earth", ("VN", "BTB"), lead=8, zone="bt")
-    # ----- earth points. Pro family: two tabs standing up on the right-hand edge of the pump's tray (the steel plate
-    # the pump sits on, in the back left of the machine), at its end nearest the boiler, where the factory earth wires
-    # plug on (the builder's E24 photos, Dec 2026, one taken from the back with the pump out). The tray's size and
-    # how high it stands are this site's. The original Classic's drawings have no separate chassis point, so it gets
+    # ----- earth points. Pro family: two tabs sticking out sideways, toward the middle of the machine, from the
+    # right-hand edge of the pump's tray (the steel plate the pump sits on, in the back left of the machine), at its
+    # end nearest the boiler, where the factory earth wires plug on (the builder's E24 photos, Dec 2026, one taken from
+    # the back with the pump out, which shows the tabs' flat faces from above). Taken here for the whole Pro family;
+    # the tray's size and how high it stands are this site's. The original Classic's drawings have no separate chassis point, so it gets
     # none. And the cup warmer plate's tabs (the top cover, lifted off).
     if not gc:
         tx0, tx1, tz0, tz1, ty = -100.0, 16.0, -110.0, -30.0, 14.0
         tray = [box(((tx0 + tx1) / 2, ty - .8, (tz0 + tz1) / 2), (tx1 - tx0, 1.6, tz1 - tz0), "steel")]
         TABS = {"chassis": tz1 - 6, "chassis:b": tz1 - 16}
         for z in TABS.values():
-            tray.append(box((tx1 + .5, ty + 4, z), (.9, 8, 6.3), "steel"))
-        m.part("chassis", "Chassis earth, on the pump's tray", tray, lp=(tx1 + 6, ty + 24, tz1 - 11), short="Chassis earth")
+            tray.append(box((tx1 + 4, ty - .8, z), (8, .9, 6.3), "steel"))
+        m.part("chassis", "Chassis earth, on the pump's tray", tray, lp=(tx1 + 8, ty + 20, tz1 - 11), short="Chassis earth")
         for nm, z in TABS.items():
-            m.t(nm, (tx1 + .5, ty + 8, z), Y, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
+            m.t(nm, (tx1 + 8, ty - .8, z), X, "chassis", "", ("BTB", "VN"), lead=6, zone="bt")
     ux, uz = -84.0, 4.0
     m.part("cup", "Cup warmer ground", [box((ux, H + 1, uz), (22, 1.6, 16), "steel"), spade((ux - 6, H - 3, uz), NY), spade((ux + 6, H - 3, uz), NY)],
            lp=(ux, H + 10, uz), short="Cup warmer earth")
