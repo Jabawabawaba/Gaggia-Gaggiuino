@@ -27,7 +27,8 @@ window.W3D = (function () {
     blue: { c: 0x3168c0, m: 0, r: .5 }, orange: { c: 0xd9772b, m: 0, r: .8 }, copper: { c: 0xb87333, m: .4, r: .4 },
     glass: { c: 0xe6eef3, m: 0, r: .2, o: .6 }, screen: { c: 0x12294a, m: .1, r: .25, e: 0x1d4f90 }, green: { c: 0x2d7a4c, m: 0, r: .6 },
     glassbox: { c: 0x9fb4c8, m: 0, r: .4, o: .22 }, water: { c: 0x7fb2d9, m: 0, r: .2, o: .4 },
-    funnel: { c: 0x3d4148, m: .05, r: .55, ds: 1 }, cord: { c: 0x202226, m: 0, r: .7 }
+    funnel: { c: 0x3d4148, m: .05, r: .55, ds: 1 }, cord: { c: 0x202226, m: 0, r: .7 },
+    nylon: { c: 0xefe6d0, m: 0, r: .3, o: .9 }, nylonR: { c: 0xd23a2a, m: 0, r: .3, o: .88 }, nylonB: { c: 0x2f6fd0, m: 0, r: .3, o: .88 }
   };
   function v3(a) { return new T.Vector3(a[0], a[1], a[2]); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
