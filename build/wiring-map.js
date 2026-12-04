@@ -235,9 +235,20 @@
         var sc=document.createElement('script');sc.src='3d/'+fs[i++]+'?v='+D3V;sc.onload=next;sc.onerror=function(){cb(false)};document.head.appendChild(sc);
       })();
     }
+    /* Show the change in 3D: its own film (3d/wiring-3d-film.js), with the runbook's and part guides' words
+       (3d/runbook-how-data.js), fetched the first time it plays */
+    function f3Load(cb){
+      if(window.W3DFilm&&window.RBHOW){cb(true);return}
+      var fs=['runbook-how-data.js','wiring-3d-film.js'],i=0;
+      (function next(){
+        if(i>=fs.length){cb(!!(window.W3DFilm&&window.RBHOW));return}
+        var sc=document.createElement('script');sc.src='3d/'+fs[i++]+'?v='+D3V;sc.onload=next;sc.onerror=function(){cb(false)};document.head.appendChild(sc);
+      })();
+    }
     function d3Set(on,quiet){
       d3=!!on;if(!quiet)persist();
       el('m3note').textContent='';
+      if(!d3&&A==='play3d'){stopAnim();view='box';drawn=null;show(key,showOpt)}
       if(!d3){if(D3)D3.show(false);d3UI();return}
       if(D3){d3UI();D3.show(true);return}
       if(d3busy)return;
@@ -594,7 +605,7 @@
       el('m-next').addEventListener('click',function(){stepBy(1)});
       el('mview').addEventListener('click',function(e){
         var b=e.target.closest('[data-mview]');if(b){var w=b.getAttribute('data-mview');if(w==='mine'&&facOf(key))stw=false;if(w==='box')nhw=false;if(w!==view||A){view=w;drawn=null;show(key,showOpt)}else paint();return}
-        if(e.target.closest('#m-play'))play();
+        if(e.target.closest('#m-play')){if(d3&&D3)play3d();else play()}
       });
       ChangePlayer.wire();
       el('mcmp').addEventListener('click',function(e){
@@ -639,11 +650,13 @@
        or drag to any point). On stock wiring only what the install changes comes off; the rest dims and stays.
        Compare does the same for one factory wire: that wire, then what the install puts at each of its ends
        (WM[key].rel, from wiring_map.py), with everything else faint, and a switch between the two. */
-    var A=null,cmp=null,NS='http://www.w3.org/2000/svg',mk=ChangePlayer.mk;
+    var A=null,cmp=null,NS='http://www.w3.org/2000/svg',mk=ChangePlayer.mk,F3=null;
     function stopAnim(){
       if(!A)return;
       ChangePlayer.stop();A=null;cmp=null;
-      el('mscroll').classList.remove('fit');el('mapsec').classList.remove('animating','comparing');el('mcmp').hidden=true;
+      if(F3){F3.dispose();F3=null}
+      if(D3)D3.hold(false);
+      el('mscroll').classList.remove('fit');el('mapsec').classList.remove('animating','comparing','film3d');el('mcmp').hidden=true;
     }
     function colOf(g){return wcol?(g.style.getPropertyValue('--wc')||'#888'):(SYSC[(/ s-([A-Z]+)/.exec(' '+g.getAttribute('class'))||[])[1]]||'var(--accent)')}
     function stage(label){
@@ -795,6 +808,28 @@
       ChangePlayer.start(b,t,{replay:play,done:function(){view='mine';drawn=null;show(key,showOpt)}});
       viewUI();
       if(d3&&D3){D3.sync();D3.view.view('whole')}
+    }
+    /* with the map in 3D, Show the change is a film of the whole install on the model (wiring-3d-film.js); if that
+       can't load, the 2D animation plays on the model as before */
+    function play3d(){
+      var f=facOf(key);if(!f)return;
+      stopAnim();
+      var want=key;
+      if(!window.W3DFilm)d3Msg('Loading the 3D film…');
+      f3Load(function(ok){
+        d3Msg('');
+        if(want!==key||A)return;
+        if(!ok||!d3||!D3){play();return}
+        D3.sync();D3.hold(true);
+        var S=stage('The factory wiring turning into '+(realV.name||'this schematic')+', in 3D');
+        mount(S,'animating');A='play3d';el('mapsec').classList.add('film3d');
+        var cols=W3D.mirror(S.st),ip=installPlan(S),rem=removalPlan(S,ip);
+        var b=new ChangePlayer.Builder(S.fx,colOf);
+        try{F3=W3DFilm.make({view:D3.view,b:b,key:key,v:realV,mp:realMp,f:f,rel:WM[key].rel||{},S:S,ip:ip,rem:rem,cols:cols,REFS:REFS,HOW:RBHOW.HOW,FIG:RBHOW.FIG,GM:GM(),esc:esc,runText:runText})}catch(e){F3=null;if(window.console)console.error(e)}
+        if(!F3){stopAnim();view='box';drawn=null;show(key,showOpt);play();return}
+        ChangePlayer.start(b,F3.end,{replay:play3d,done:function(){view='mine';drawn=null;show(key,showOpt)}});
+        viewUI();
+      });
     }
     /* the factory wire's card: what the install puts at each of its ends */
     function afterHtml(fid){

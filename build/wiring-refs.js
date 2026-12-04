@@ -157,5 +157,6 @@
       });
       return out;
     }
-    return {html:html,order:order};
+    /* the part guides, the runbook's phases and the condition check, for the 3D Show the change's captions */
+    return {html:html,order:order,PGD:PGD,RB:RB,okFor:okFor,fillT:fillT};
   })();
