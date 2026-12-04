@@ -219,11 +219,12 @@
       return '<div class="gn-top"><span class="gn-pos">Check '+(i+1)+' of '+L.length+'</span><span class="gn-sec'+(isNew?' new':'')+'">'+(isNew&&started?'New section: ':'')+esc(s.name)+'</span></div>'+
         '<p class="gn-intro">'+esc(val(s.intro))+'</p>'+
         '<div class="gn-title"><span class="cid">'+it.id+'</span>'+esc(val(it.t))+'</div>'+
+        setLine(it)+
         (val(it.how)?'<p class="i-how">'+esc(val(it.how))+'</p>':'')+
         (p?'<ul class="gn-probes" aria-label="Where the probes go">'+side(p,'a')+side(p,'b')+'</ul>':'')+
         '<div class="i-tags">'+tags+(it.type!=='check'?'<span class="exp" data-gexp>'+esc(expText(it,run()))+'</span>':'')+'</div>'+
         '<div class="gn-in">'+controls(it)+'</div>'+
-        '<p class="fix" data-gfix'+(rs==='fail'&&it.fix?'':' hidden')+'>'+esc(val(it.fix)||'')+'</p>'+
+        '<p class="fix" data-gfix'+(rs==='fail'&&it.fix?'':' hidden')+'>'+esc(fixText(it))+'</p>'+
         '<div class="gn-nav"><button type="button" class="gbtn" data-gnav="back"'+(i===0?' disabled':'')+'>Back</button><button type="button" class="gbtn'+(rs==='pass'?' primary':'')+'" data-gnav="fwd">'+fwd(rs)+'</button>'+
         '<a class="gn-inlist" href="#'+it.id+'" data-ginlist="'+it.id+'">See it in the list</a></div>';
     }
