@@ -263,3 +263,9 @@ a.onmap,button.onmap{font:600 13px var(--f-body)}
 .dia .ebig .epulse{stroke-width:9}
 .lg-epulse{border-top:5px solid #ffd23f!important;border-radius:3px;box-shadow:0 0 5px #ffb300}
 @media (prefers-reduced-motion:reduce){.lg-epulse{display:none!important}}
+
+/* Show the change in 3D (wiring-3d-film.js): its captions can run to two lines; the model's own view buttons step aside
+   while the film moves the camera (drag the model to look round; the film takes the camera back at its next shot) */
+.mapsec.film3d .ma-cap{border-radius:14px;max-width:min(100%,780px)}
+.mapsec.film3d .ma-cap b{font-weight:800}
+.mapsec.film3d .m3-areas,.mapsec.film3d .m3-side,.mapsec.film3d [data-m3f],.mapsec.film3d [data-m3z],.mapsec.film3d #m3hint{display:none}

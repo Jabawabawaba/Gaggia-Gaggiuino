@@ -26,7 +26,8 @@ window.W3D = (function () {
     cream: { c: 0xe6dcc0, m: 0, r: .75 }, pcb: { c: 0x2f7450, m: .05, r: .6 }, red: { c: 0xc8402f, m: 0, r: .5 },
     blue: { c: 0x3168c0, m: 0, r: .5 }, orange: { c: 0xd9772b, m: 0, r: .8 }, copper: { c: 0xb87333, m: .4, r: .4 },
     glass: { c: 0xe6eef3, m: 0, r: .2, o: .6 }, screen: { c: 0x12294a, m: .1, r: .25, e: 0x1d4f90 }, green: { c: 0x2d7a4c, m: 0, r: .6 },
-    glassbox: { c: 0x9fb4c8, m: 0, r: .4, o: .22 }
+    glassbox: { c: 0x9fb4c8, m: 0, r: .4, o: .22 }, water: { c: 0x7fb2d9, m: 0, r: .2, o: .4 },
+    funnel: { c: 0x3d4148, m: .05, r: .55, ds: 1 }, cord: { c: 0x202226, m: 0, r: .7 }
   };
   function v3(a) { return new T.Vector3(a[0], a[1], a[2]); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -91,12 +92,15 @@ window.W3D = (function () {
       if (d.e) { m.emissive = new T.Color(d.e); m.emissiveIntensity = .9; }
       m.userData.base = d.o == null ? 1 : d.o;
       if (m.userData.base < 1) { m.transparent = true; m.opacity = m.userData.base; m.depthWrite = false; }
+      if (d.ds) m.side = T.DoubleSide;
       return m;
     }
     function primMesh(p, material) {
       var g;
       if (p.t === 'box') g = new T.BoxGeometry(p.s[0], p.s[1], p.s[2]);
-      else if (p.t === 'cyl') { g = new T.CylinderGeometry(p.r, p.r, p.h, 24); if (p.a === 'x') g.rotateZ(Math.PI / 2); else if (p.a === 'z') g.rotateX(Math.PI / 2); }
+      else if (p.t === 'cyl') { g = new T.CylinderGeometry(p.r2 == null ? p.r : p.r2, p.r, p.h, p.seg || 24, 1, !!p.open); if (p.a === 'x') g.rotateZ(Math.PI / 2); else if (p.a === 'z') g.rotateX(Math.PI / 2); }
+      /* a flat plate cut to a footprint (x, z pairs), lying on y = p.y, p.h thick */
+      else if (p.t === 'slab') { var sh = new T.Shape(p.foot.map(function (q) { return new T.Vector2(q[0], -q[1]); })); g = new T.ExtrudeGeometry(sh, { depth: p.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, p.y, 0); }
       else if (p.t === 'sph') g = new T.SphereGeometry(p.r, 16, 12);
       else if (p.t === 'tube') { var cv = new T.CatmullRomCurve3(p.pts.map(v3), false, 'centripetal'); g = new T.TubeGeometry(cv, 28, p.r, 8, false); }
       var m = new T.Mesh(g, material);
@@ -145,7 +149,7 @@ window.W3D = (function () {
       var g = new T.Group(), mats = {}, box = new T.Box3(), meshes = [];
       d.prims.forEach(function (p) {
         var mm = mats[p.c] || (mats[p.c] = mat(p.c)), me = primMesh(p, mm);
-        me.userData.part = id; if (p.j) me.userData.j = p.j;
+        me.userData.part = id; if (p.j) me.userData.j = p.j; if (p.k) me.userData.k = p.k;
         g.add(me); meshes.push(me);
       });
       g.updateMatrixWorld(true); box.setFromObject(g);
@@ -393,6 +397,7 @@ window.W3D = (function () {
 
     /* ----- the state the mirror read ----- */
     function apply(st) {
+      if (film) return;
       state = st; if (!lib) return;
       var inst = !!st.instant, seen = {}, k, termLab = {}, nlit = 0;
       /* with only some wires lit (a pick, a layer, what stays, a flow state), the names that show are theirs: the
@@ -431,7 +436,7 @@ window.W3D = (function () {
       pins();
       dirty = true; kick();
     }
-    var pert = null, few = false;
+    var pert = null, few = false, film = null;
     function mine(tn) { var t = lib.terms[tn]; if (!t) return; pert.terms[tn] = 1; pert.parts[t.part] = 1; if (t.o) pert.parts[t.o] = 1; if (t.part === 'pcb') pert.js[tn.split(':')[0]] = 1; }
     /* a lit wire's two end labels. Two plugs on one terminal (a piggyback) share a label: "N1f + X1c" */
     function endLabels(o, s, termLab) {
@@ -449,6 +454,7 @@ window.W3D = (function () {
     function zlevel() { var d = cam.position.distanceTo(ctl.target) * 152 / ((areas.whole && areas.whole.r) || 152); return d < 410 ? 2 : d < 520 ? 1 : 0; }
     function pins() {
       var z = zlevel(), k; closeWas = z;
+      if (film) return;
       for (var i = 0; i < L.length; i++) {
         var o = L[i]; if (o.kind !== 'pin') continue; var po = P[o.part];
         o.on = labelsOn && !!po && !!po.live && po.opT > .5 && (po.sel || (pert ? !!pert.terms[o.term] && (few || z === 2) : z === 2));
@@ -594,7 +600,25 @@ window.W3D = (function () {
       wake: function () { dirty = true; lastT = 0; resize(); measureAvoid(); kick(); },
       measure: function () { measureAvoid(); kick(); },
       dispose: function () { disposed = true; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); ctl.dispose(); clearScene(); renderer.dispose(); canvas.remove(); labels.remove(); tip.remove(); },
-      _dbg: function () { return { cam: cam, ctl: ctl, WR: WR, P: P, L: L, scene: scene, lib: lib, state: state, tick: tick }; }
+      _dbg: function () { return { cam: cam, ctl: ctl, WR: WR, P: P, L: L, scene: scene, lib: lib, state: state, tick: tick }; },
+      /* for a film that takes the model over (the Gaggia's 3D Show the change, wiring-3d-film.js): st is the state the
+         frames draw from (its glows), and the film sets every part's and wire's look itself. _film(null) hands the model
+         back; the next apply() redraws what the map shows. */
+      _film: function (st) {
+        film = st || null; camAnim = null;
+        if (film) { state = film; pert = null; }
+        dirty = true; kick();
+        return film ? {
+          T: T, P: P, WR: WR, L: L, lib: lib, cam: cam, ctl: ctl, G: G, theme: theme, RM: RM, host: host,
+          mat: mat, primMesh: primMesh, label: label, setText: setText, at: at, setRange: setRange, halo: halo,
+          unlabel: function (o) { var i = L.indexOf(o); if (i >= 0) L.splice(i, 1); o.el.remove(); },
+          pose: function (c, r, dir) { var half = cam.fov * Math.PI / 360, d = r / Math.sin(half); if (W < H) d = r / Math.sin(Math.atan(Math.tan(half) * W / H)); d = clamp(d, ctl.minDistance, ctl.maxDistance); return c.clone().add(dir.clone().normalize().multiplyScalar(d)); },
+          setCam: function (p, c) { camAnim = null; cam.position.copy(p); ctl.target.copy(c); ctl.update(); dirty = true; kick(); },
+          /* the housing's walls drawn from both sides: the machine closed up, before its cover comes off */
+          walls: function (two) { var sd = two ? T.DoubleSide : T.FrontSide; if (wallMat && wallMat.side !== sd) { wallMat.side = sd; wallMat.needsUpdate = true; dirty = true; kick(); } },
+          draw: function () { dirty = true; kick(); }
+        } : null;
+      }
     };
   }
 
@@ -691,7 +715,7 @@ window.W3D = (function () {
      o.scroll: the element that holds the map's SVG; o.host: where the model goes; o.data: WM3D; o.key(): which
      drawing is showing; o.brass(): a brass boiler?; the page's theme is read from the host. */
   function attach(o) {
-    var data = o.data, picking = false, pend = 0, alive = true, shown = true, followers = {}, bar = null;
+    var data = o.data, picking = false, pend = 0, alive = true, shown = true, followers = {}, bar = null, held = false;
     var view = create(o.host, data, { onPick: pick, onScene: buildBar });
     if (!view) return null;
     var probe = document.createElement('span'); probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden'; o.host.appendChild(probe);
@@ -703,7 +727,7 @@ window.W3D = (function () {
     function root() { return o.scroll.querySelector('svg'); }
     function sync() {
       if (pend) { cancelAnimationFrame(pend); pend = 0; }
-      if (!alive || !shown) return;
+      if (!alive || !shown || held) return;
       var r = root(), k = o.key(); if (!r || !k || !data.variants[k]) return;
       view.setScene(k, { brass: !!(o.brass && o.brass()) });
       var lk = data.variants[k].lib, lib = data.lib[lk];
@@ -759,6 +783,8 @@ window.W3D = (function () {
       /* a pick made outside the model (the wire picker, a list, a link): bring it into view */
       frame: function () { sync(); view.fit(); },
       show: function (on) { shown = !!on; if (shown) { themeNow(); view.wake(); sync(); } },
+      /* while a film plays the model isn't redrawn from the map; let go, and it is */
+      hold: function (on) { held = !!on; if (!held) sync(); },
       detach: function () { alive = false; mo.disconnect(); mt.disconnect(); view.dispose(); if (bar) bar.remove(); probe.remove(); }
     };
   }

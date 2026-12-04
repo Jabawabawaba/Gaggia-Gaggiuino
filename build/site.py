@@ -429,9 +429,14 @@ def includes(s, depth=0):
 # Three files, fetched only when a reader picks 3D: the three.js bundle (build/vendor/, MIT, see site-LICENSE), the
 # viewer (wiring-3d.js) and the model (wiring-3d.json, from wiring_3d.py), served from 3d/ with a version in the address.
 def files_3d():
+    # and for Show the change in 3D, fetched the first time it plays: the film (wiring-3d-film.js) and the runbook's
+    # step text and figure lists it captions from (runbook-how.js, as on the runbook page)
+    how = open(os.path.join(HERE, "runbook-how.js")).read()
     return [("three-bundle.min.js", open(os.path.join(HERE, "vendor", "three-bundle.min.js")).read()),
             ("wiring-3d.js", open(os.path.join(HERE, "wiring-3d.js")).read()),
-            ("wiring-3d-data.js", "window.WM3D=" + open(os.path.join(HERE, "wiring-3d.json")).read() + ";\n")]
+            ("wiring-3d-data.js", "window.WM3D=" + open(os.path.join(HERE, "wiring-3d.json")).read() + ";\n"),
+            ("wiring-3d-film.js", open(os.path.join(HERE, "wiring-3d-film.js")).read()),
+            ("runbook-how-data.js", "window.RBHOW=(function(){\n" + how + "\n  return {HOW:HOW,FIG:FIG};\n})();\n")]
 
 
 def v3d():

@@ -113,6 +113,27 @@ def sph(c, r, col, **k):
     return dict(t="sph", p=V(*c), r=r1(r), c=col, **k)
 
 
+def slab(foot, y, h, col, **k):
+    return dict(t="slab", foot=[[r1(x), r1(z)] for x, z in foot], y=r1(y), h=r1(h), c=col, **k)
+
+
+def hexnut(c, r, h, col="steel", a="y", **k):
+    """a hex: the spanner flats of a thermostat or a probe"""
+    return cyl(c, r, h, col, a=a, seg=6, **k)
+
+
+def screwhead(c, e, r=3.6, h=2.0, k=None):
+    """a screw's head lying on a face whose outward normal is e (an axis), with a cross on top: the cross is what shows
+    it turning"""
+    ax = "x" if abs(e[0]) > .5 else "y" if abs(e[1]) > .5 else "z"
+    top = add(c, mul(e, h / 2 + .35))
+    w, t = r * 1.5, .9
+    s1 = {"x": (.7, t, w), "y": (w, .7, t), "z": (w, t, .7)}[ax]
+    s2 = {"x": (.7, w, t), "y": (t, .7, w), "z": (t, w, .7)}[ax]
+    kk = {"k": k} if k else {}
+    return [cyl(c, r, h, "steel", a=ax, **kk), box(top, s1, "dark", **kk), box(top, s2, "dark", **kk)]
+
+
 # terminals in one zone that are close together join directly (a short lead over the boiler, a jumper between two
 # switches); everything else runs through the loom
 ZONE = {"boiler": "bt", "rf": "bt", "st": "bt", "sn": "bt", "J5": "bt", "J6": "bt", "J3": "bt", "bt": "bl", "tc": "bl", "J4": "bl",
@@ -257,13 +278,16 @@ def build(fam, volts, shelly=False):
     PIN = {"b:TL": (bx - 28, bz + 17, "TL · H1"), "b:TR": (bx - 28, bz - 13, "TR · H3"), "b:BL": (bx + 28, bz + 17, "BL · H2"), "b:BR": (bx + 28, bz - 13, "BR · H4")}
     for nm, (x, z, lab) in PIN.items():
         boiler += [cyl((x, 80, z), 5, 10, "steel"), cyl((x, 87, z), 3.2, 5, "white")]
+    # the stock fuse's clip on the boiler's top (the fuse under it is its own part, below)
+    boiler.append(box((bx - 12, 84, bz + 2), (12, 2, 10), "steel"))
     m.part("boiler", "Boiler", boiler, lp=(bx, 100, bz + 4), short="Boiler")
     for nm, (x, z, lab) in PIN.items():
         m.t(nm, (x, 90, z), Y, "boiler", lab, ("BTL",) if x < bx else ("BTB", "FC"), lead=10)
     m.t("b:gnd", (bx - 44, 70, bz), NX, "boiler", "earth", ("BTL",), lead=9, zone="bl")
     # the stock 184 °C thermal fuse, under its clip on the boiler's top (drawn only where the map draws it)
     fzx = bx - 12
-    m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z"), box((fzx, 84, bz + 2), (12, 2, 10), "steel")],
+    # the fuse only: its clip is the boiler's (it stays when the fuse comes out)
+    m.part("bfuse", "184 °C thermal fuse", [cyl((fzx, 81, bz + 2), 3, 22, "glass", a="z")],
            of="boiler", q=".fuse", lp=(fzx, 94, bz + 2), short="184 °C fuse")
     m.t("b:fuseL", (fzx, 82, bz + 14), Z, "boiler", "", ("BTL",), lead=8, own="bfuse")
     m.t("b:fuseR", (fzx, 82, bz - 10), NZ, "boiler", "", ("BTB", "BTL"), lead=8, own="bfuse")
@@ -272,19 +296,24 @@ def build(fam, volts, shelly=False):
     stp = (bx + 6, 80, bz - 30)
     m.t("b:bt", (btp[0] - 8, btp[1], btp[2]), NX, "boiler", "", ("BTL",), lead=6, zone="bl")
     m.t("b:st", (stp[0], stp[1] + 8, stp[2]), Y, "boiler", "", ("BTB",), lead=6)
-    m.part("bt", "Brew thermostat", [cyl((btp[0] - 3, btp[1], btp[2]), 8, 10, "black", a="x"), spade((btp[0] - 14, btp[1] + 4, btp[2] - 4), NX), spade((btp[0] - 14, btp[1] + 4, btp[2] + 4), NX)],
+    m.part("bt", "Brew thermostat", [cyl((btp[0] + 1, btp[1], btp[2]), 3.5, 6, "steel", a="x"), hexnut((btp[0] - 2.5, btp[1], btp[2]), 9.5, 5, a="x"),
+                                     cyl((btp[0] - 8, btp[1], btp[2]), 8.5, 6, "black", a="x"),
+                                     spade((btp[0] - 14, btp[1] + 4, btp[2] - 4), NX), spade((btp[0] - 14, btp[1] + 4, btp[2] + 4), NX)],
            lp=(btp[0] - 12, btp[1] + 14, btp[2]), short="Brew thermostat")
     m.t("bt:a", (btp[0] - 14, btp[1] + 4, btp[2] - 4), NX, "bt", "", ("BTL",), lead=8)
     m.t("bt:b", (btp[0] - 14, btp[1] + 4, btp[2] + 4), NX, "bt", "", ("BTL",), lead=8)
-    m.part("st", "Steam thermostat", [cyl((stp[0], stp[1] + 2, stp[2]), 8, 10, "black"), spade((stp[0] - 5, stp[1] + 13, stp[2]), Y), spade((stp[0] + 5, stp[1] + 13, stp[2]), Y)],
+    m.part("st", "Steam thermostat", [cyl((stp[0], stp[1] - 1, stp[2]), 3.5, 4, "steel"), hexnut((stp[0], stp[1] + 2.5, stp[2]), 9.5, 5),
+                                      cyl((stp[0], stp[1] + 8, stp[2]), 8.5, 6, "black"),
+                                      spade((stp[0] - 5, stp[1] + 13, stp[2]), Y), spade((stp[0] + 5, stp[1] + 13, stp[2]), Y)],
            lp=(stp[0], stp[1] + 22, stp[2]), short="Steam thermostat")
     m.t("st:a", (stp[0] - 5, stp[1] + 13, stp[2]), Y, "st", "", ("BTB",), lead=8)
     m.t("st:b", (stp[0] + 5, stp[1] + 13, stp[2]), Y, "st", "", ("BTB",), lead=8)
     # the install's parts in those holes: thermocouple, 185 °C resettable fuse
-    m.part("tc", "Thermocouple", [cyl((btp[0] - 2, btp[1], btp[2]), 3.5, 9, "steel", a="x"), cyl((btp[0] - 9, btp[1], btp[2]), 2, 8, "copper", a="x")],
+    m.part("tc", "Thermocouple", [cyl((btp[0] + 1, btp[1], btp[2]), 2.2, 6, "steel", a="x"), hexnut((btp[0] - 2, btp[1], btp[2]), 5, 4, a="x"),
+                                  cyl((btp[0] - 5.5, btp[1], btp[2]), 3, 4, "steel", a="x"), cyl((btp[0] - 10, btp[1], btp[2]), 2, 7, "copper", a="x")],
            lp=(btp[0] - 12, btp[1] + 12, btp[2]), short="Thermocouple")
     m.t("tc", (btp[0] - 13, btp[1], btp[2]), NX, "tc", "", ("BTL",), lead=8)
-    m.part("rf", "Resettable fuse, 185 °C", [cyl((stp[0], stp[1] + 1, stp[2]), 8.5, 9, "white"), cyl((stp[0], stp[1] + 6, stp[2]), 2.5, 3, "red"),
+    m.part("rf", "Resettable fuse, 185 °C", [cyl((stp[0], stp[1] - 2, stp[2]), 3.5, 4, "steel"), cyl((stp[0], stp[1] + 1, stp[2]), 8.5, 9, "white"), cyl((stp[0], stp[1] + 6, stp[2]), 2.5, 3, "red"),
                                              spade((stp[0], stp[1] + 9, stp[2] + 8), Y), spade((stp[0], stp[1] + 9, stp[2] - 8), Y)],
            lp=(stp[0], stp[1] + 22, stp[2]), short="Resettable fuse")
     m.t("rf:L", (stp[0], stp[1] + 9, stp[2] + 8), Y, "rf", "", ("BTB",), lead=8)
@@ -361,7 +390,7 @@ def build(fam, volts, shelly=False):
         body, face, top = (58, 45, 24), (30, 34, 1), 30
         SCR = {"ssr:L": (rx - 22, ry + 10), "ssr:R": (rx - 22, ry - 10), "ssr:+": (rx + 22, ry + 10), "ssr:-": (rx + 22, ry - 10)}
     m.part("ssr", "Solid-state relay (SSR)", [box((rx, ry, rz), body, "white"), box((rx, ry, rz + 12.4), face, "blue")] +
-           [cyl((x, y, rz + 13), 4, 3, "steel", a="z") for x, y in SCR.values()],
+           [q for nm, (x, y) in SCR.items() for q in screwhead((x, y, rz + 13), Z, 4, 3, nm)],
            lp=(rx, ry + top, rz + 4), short="SSR")
     for nm, (x, y) in SCR.items():
         m.t(nm, (x, y, rz + 14), Z, "ssr", {"ssr:L": "load", "ssr:R": "load", "ssr:+": "+", "ssr:-": "−"}[nm], ("RL",) if nm in ("ssr:L", "ssr:R") else ("RL", "RH"), lead=10)
@@ -478,6 +507,47 @@ def build(fam, volts, shelly=False):
         n("PL", (px - 34, 24, pz + 10)); e("PL", "VN")
     e("PSN", "RW1", "R"); e("PSN", "RW2", "R"); e("BTB", "PSN")
     e("EN", "RH")
+    # ----- for the 3D Show the change only (hidden otherwise): what comes off and goes back on around the work. The top
+    # cover (the cup warmer plate) and its two screws on the rear flange, where the official photos of an opened Classic
+    # and Classic Pro show the two screw holes; the tank and drip tray in the lower body; the power cord. Sizes, the
+    # tank's shape and the cord's run are this site's, for bearings only. The cup warmer's earth tabs (part "cup") sit
+    # under the cover and lift off with it. The water funnel isn't drawn: no photo here shows where it sits or how it's
+    # held, so the film only names its steps.
+    foot = m.shell["foot"]
+    m.part("x:cover", "Top cover (cup warmer plate)", [slab(foot, H, 1.6, "steel")], lp=(0, H + 12, 10), short="Top cover")
+    scr = {"x:scr1": (-59.0, H + 1.6 + 1.0, -107.0), "x:scr2": (59.0, H + 1.6 + 1.0, -107.0)}
+    for sid, c in scr.items():
+        m.part(sid, "Top cover screw", screwhead(c, Y) + [cyl((c[0], c[1] - 7, c[2]), 1.6, 12, "steel")], lp=(c[0], c[1] + 10, c[2]))
+        m.parts[sid]["s"] = ""
+    m.part("x:tank", "Water tank", [box((0, -112, -70), (176, 196, 66), "water")], lp=(0, -40, -40), short="Water tank")
+    m.part("x:tray", "Drip tray", [box((0, -214, 62), (180, 22, 100), "dark"), box((0, -202, 62), (176, 2, 96), "steel")], lp=(0, -186, 92), short="Drip tray")
+    # the cord: its plug in the inlet's outside face, the cable down the back to the worktop, then to a wall outlet
+    z0 = sz - 9
+    cord = [box((sx, sy, z0 - 17), (28, 20, 34), "cord"),
+            tube([(sx, sy, z0 - 34), (sx, sy - 6, z0 - 52), (sx + 4, sy - 70, z0 - 64), (sx + 8, -150, z0 - 70), (sx + 14, -232, z0 - 86),
+                  (sx + 26, -236, z0 - 140), (sx + 36, -228, z0 - 180), (sx + 42, -176, z0 - 198), (sx + 44, -154, z0 - 205), (sx + 44, -150, z0 - 213)], 3.2, "cord")]
+    m.part("x:cord", "Power cord", cord, lp=(sx + 20, -60, z0 - 80), short="Power cord")
+    # the plug at the wall end, on its own: it comes out of the outlet first
+    m.part("x:plug", "Plug", [box((sx + 44, -150, z0 - 218), (22, 30, 14), "cord"), box((sx + 39, -144, z0 - 226.5), (1, 9, 3), "steel"), box((sx + 49, -144, z0 - 226.5), (1, 9, 3), "steel")],
+           lp=(sx + 44, -128, z0 - 218))
+    m.parts["x:plug"]["s"] = ""
+    m.part("x:wall", "Wall outlet", [box((sx + 44, -150, z0 - 230), (72, 116, 4), "white"), box((sx + 44, -150, z0 - 227.6), (40, 64, 1.2), "cream")], lp=(sx + 44, -80, z0 - 230))
+    m.parts["x:wall"]["s"] = ""
+    m.film = {
+        # each screwed-in part: the middle of its hole and the way it comes out
+        "ax": {"bt": {"p": V(*btp), "e": NX}, "tc": {"p": V(*btp), "e": NX}, "st": {"p": V(*stp), "e": Y}, "rf": {"p": V(*stp), "e": Y},
+               "x:scr1": {"p": V(*scr["x:scr1"]), "e": Y}, "x:scr2": {"p": V(*scr["x:scr2"]), "e": Y}},
+        # the plug's way out of the inlet, and of the wall outlet
+        "cord": {"plug": V(sx + 44, -150, z0 - 218), "out": Z},
+        # where to look for the lower body (tank and tray) and for the cord
+        "shots": {"low": {"c": V(0, -45, -20), "r": 262, "dir": V(-.62, .38, .68)},
+                  "cord": {"c": V(sx + 18, -70, z0 - 110), "r": 180, "dir": V(-.85, .3, -.45)},
+                  "top": {"c": V(0, H, -30), "r": 120, "dir": V(-.2, .9, .4)}},
+        "with_cover": ["cup", "x:scr1", "x:scr2"],
+        # with the Shelly the socket is drawn in its enclosure, where it ends up; as it comes, it's on the rear wall,
+        # this far further in (the factory wires and the cord meet it there)
+        "sockdz": r1((ZR + 9) - sz),
+    }
     # ----- camera spots
     m.areas = {
         "whole": {"n": "Whole machine", "c": V(0, 58, 4), "r": 152, "dir": V(-.55, .62, .78)},
@@ -586,7 +656,10 @@ def wires_for(m, jobs):
 def lib_of(m):
     terms = {k: dict({"p": V(*t["p"]), "e": [round(x, 2) for x in norm(t["e"])], "part": t["part"], "l": t["l"]}, **({"o": t["own"]} if t.get("own") else {}))
              for k, t in m.terms.items()}
-    return {"shell": m.shell, "parts": m.parts, "terms": terms, "areas": m.areas, "jsock": m.jsock, "jdir": [0, 0, 1]}
+    out = {"shell": m.shell, "parts": m.parts, "terms": terms, "areas": m.areas, "jsock": m.jsock, "jdir": [0, 0, 1]}
+    if getattr(m, "film", None):
+        out["film"] = m.film
+    return out
 
 
 def main():
