@@ -633,6 +633,20 @@ def offsets(i):
     return [(col - 3) * s, (row - 1.5) * s, (dep - 3) * s]
 
 
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+_LANES = sorted(((i, j) for i in range(-6, 7) for j in range(-6, 7)), key=lambda p: (p[0] ** 2 + p[1] ** 2, p))
+
+
+def lane(i, s=3.6):
+    """wire i's place across a bundle: grid spots spiralling out from the middle, 3.6 mm apart (two of the
+    thickest wires plus a gap)"""
+    a, b = _LANES[i % len(_LANES)]
+    return a * s, b * s
+
+
 # parts a wire lands on when it lands on the boiler (its pins, fuse, thermostat holes, earth lug and what goes in them)
 ON_BOILER = {"boiler", "bt", "st", "tc", "rf", "bfuse"}
 
@@ -692,8 +706,12 @@ def route(m, ta, tb, lv, idx):
         if A["zone"] == "sw" and B["zone"] == "sw":
             # a jumper between two switches arcs up behind them, not back over the boiler
             up = norm([0, 1, -.15])
-        o = offsets(idx)
-        mid = add(add(lerp(ea, eb, .5), mul(up, min(16.0, 4 + d * .14))), mul(o, .5))
+        # its own lane across the arc, so two jumpers between the same parts don't lie in each other
+        t = norm(sub(eb, ea))
+        u = norm(cross(up, t))
+        v = cross(t, u)
+        cu, cv = lane(idx)
+        mid = add(add(lerp(ea, eb, .5), mul(up, min(16.0, 4 + d * .14))), add(mul(u, cu), mul(v, cv * .6)))
         return [pa, ea, mid, eb, pb]
     best = None
     boil = A["part"] in ON_BOILER or B["part"] in ON_BOILER or A.get("own") in ON_BOILER or B.get("own") in ON_BOILER
@@ -708,10 +726,18 @@ def route(m, ta, tb, lv, idx):
                 best = (cost, path)
     if best is None:
         raise SystemExit(f"no route {ta} -> {tb}")
-    o = offsets(idx)
+    # each wire keeps its own lane, measured across the way the bundle runs at each node, so two wires never share
+    # a spot even where the loom runs on a slant
+    cu, cv = lane(idx)
+    ns = [m.nodes[nd] for nd in best[1]]
+    seq = [ea] + ns + [eb]
     pts = [pa, ea]
-    for nd in best[1]:
-        q = add(m.nodes[nd], o)
+    for j, n0 in enumerate(ns):
+        t = norm(sub(seq[j + 2], seq[j]))
+        ref = [0, 1, 0] if abs(t[1]) < .7 else [0, 0, 1]
+        u = norm(cross(ref, t))
+        v = cross(t, u)
+        q = add(n0, add(mul(u, cu), mul(v, cv)))
         if dist(q, pts[-1]) > 9:
             pts.append(q)
     if dist(eb, pts[-1]) < 6:
