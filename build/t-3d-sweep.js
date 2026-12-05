@@ -44,7 +44,9 @@ const PROFS = [
         Object.keys(d.WR).forEach(k => { if (k[0] === 'S' && !sk[k] && d.WR[k].opT > .01) bad.push('extra ' + k); });
         const ps = {}, psel = {}; root.querySelectorAll('.part,.fpart').forEach(g => { const id = g.getAttribute('data-part'); ps[id] = Math.max(ps[id] || 0, eff(g)); if (g.classList.contains('sel')) psel[id] = 1; });
         Object.keys(ps).forEach(id => { const o = d.P[id]; if (!o) bad.push('nopart ' + id); else { if (ps[id] > .3) np++; if (Math.abs(o.opT - ps[id]) > .02) bad.push('pop ' + id + ' ' + o.opT.toFixed(2) + ' vs ' + ps[id].toFixed(2)); if (!!o.sel !== !!psel[id]) bad.push('psel ' + id); } });
-        Object.keys(d.P).forEach(id => { const o = d.P[id]; if (!(id in ps) && !o.d.of && o.opT > .01 && !(o.d.ctx && Math.abs(o.opT - .22) < .01)) bad.push('extra part ' + id); });
+        Object.keys(d.P).forEach(id => { const o = d.P[id]; if (!(id in ps) && !o.d.of && !o.d.tie && o.opT > .01 && !(o.d.ctx && Math.abs(o.opT - .22) < .01)) bad.push('extra part ' + id); });
+        /* a zip tie shows exactly as strongly as the strongest wire it holds */
+        Object.keys(d.P).forEach(id => { const o = d.P[id]; if (!o.d.tie) return; let m = 0; Object.keys(d.WR).forEach(k => { const w = d.WR[k]; if (w.w.ties && w.w.ties.indexOf(id) >= 0) m = Math.max(m, w.opT); }); if (Math.abs(o.opT - m) > .02) bad.push('tie ' + id + ' ' + o.opT.toFixed(2) + ' vs ' + m.toFixed(2)); });
         // followers: the stock fuse on the boiler and the pump's fuse show exactly when the drawing shows them
         Object.keys(d.P).forEach(id => { const o = d.P[id]; if (!o.d.of) return; let best = 0; root.querySelectorAll('.part[data-part="' + o.d.of + '"]').forEach(g => { const q = g.querySelector(o.d.q); if (q) best = Math.max(best, eff(q)); }); if (Math.abs(o.opT - best) > .02) bad.push('follower ' + id + ' ' + o.opT + ' vs ' + best); });
         return { tag, bad, nw, np };

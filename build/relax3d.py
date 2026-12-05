@@ -25,6 +25,10 @@ PART_GAP = 0.5      # and between a wire and a part
 END_FREE = 9.0      # mm from an end where a wire may touch the part it lands on
 SHARE_FREE = 5.0    # mm from a shared terminal where wires that share it may touch (they meet in one connector)
 STEP = 2.0          # mm between samples
+EXT = {}            # per zip tie, how far out from its middle the wires it holds reach (for drawing it cinched)
+LONG_FREE = 24.0    # in-line connectors are long: a wire may run inside its own for this far from its end
+import re as _re
+LONG = _re.compile(r"^(f:|x1a$|x1b$|n1a$|l4b$|sn$|s6$)")
 
 
 def catmull(pts, per=16):
@@ -156,7 +160,7 @@ def _dp(pts, tol):
     return np.nonzero(keep)[0]
 
 
-def relax(wires, radius, solids, own, iters=120, tol=0.3):
+def relax(wires, radius, solids, own, iters=160, tol=0.3, walls=(), keep_in=None, ties=None):
     """wires: {id: {"p": [[x,y,z]...], "a": term, "b": term}}; radius(id) -> mm; solids: {part id: [shape fns]};
     own(id, end) -> set of part ids that end lands on. Changes each wire's "p" in place."""
     ids = list(wires)
@@ -227,6 +231,7 @@ def relax(wires, radius, solids, own, iters=120, tol=0.3):
         for f, c, rad in fns:
             if np.all(c + rad >= lo) and np.all(c - rad <= hi):
                 shapes.append((pid, f, c, rad))
+    held = {}
     for it in range(iters):
         D = np.zeros_like(Q)
         # 1. wire against wire: a coarse grid, then the pairs closer than their radii plus the gap
@@ -266,7 +271,7 @@ def relax(wires, radius, solids, own, iters=120, tol=0.3):
                 # two samples on the very same spot (wires leaving one terminal together): split them sideways,
                 # one each way
                 v = d[ia, ib] / dd if dd > 1e-3 else np.array([1.0 if a < b else -1.0, 0.3, 0])
-                D[a] += v * (need[ia, ib] - dd) * 0.5
+                D[a] += v * (need[ia, ib] - dd) * 0.65
         # 2. wire against part
         for pid, f, c, rad in shapes:
             m = np.all(np.abs(Q - c) <= rad + R[:, None] + PART_GAP + 1, axis=1)
@@ -282,13 +287,53 @@ def relax(wires, radius, solids, own, iters=120, tol=0.3):
             ok = np.ones(len(idx), bool)
             for j, i in enumerate(idx):
                 w = order[wi[i]]
-                if (SE[i][0] < END_FREE and pid in W[w]["own"][0]) or (SE[i][1] < END_FREE and pid in W[w]["own"][1]):
+                ef = LONG_FREE if LONG.match(pid) else END_FREE
+                if (SE[i][0] < ef and pid in W[w]["own"][0]) or (SE[i][1] < ef and pid in W[w]["own"][1]):
                     ok[j] = False
             if not ok.any():
                 continue
             idx, sd, need = idx[ok], sd[ok], need[ok]
             g = _grad(f, Q[idx])
             D[idx] += g * (need - sd)[:, None] * 0.8
+        # 2b. the housing's walls (a plane each, over its length), for wires kept inside
+        if walls and keep_in is not None:
+            km = np.array([order[k] in keep_in for k in range(len(order))])[wi]
+            for (x0, z0), (x1, z1), (nx, nz) in walls:
+                ax, az = x1 - x0, z1 - z0
+                L2 = ax * ax + az * az
+                t = ((Q[:, 0] - x0) * ax + (Q[:, 2] - z0) * az) / L2
+                dn = (Q[:, 0] - x0) * nx + (Q[:, 2] - z0) * nz
+                need = R + PART_GAP + 0.5
+                hit = km & (t > -0.02) & (t < 1.02) & (dn < need) & (dn > -40)
+                if hit.any():
+                    D[hit, 0] += nx * (need[hit] - dn[hit]) * 0.8
+                    D[hit, 2] += nz * (need[hit] - dn[hit]) * 0.8
+        # 2c. zip ties: a wire that passes close to one is drawn into it
+        if ties:
+            for tname, c, ax_, rt, reach in ties:
+                c = np.asarray(c, float)
+                ax_ = np.asarray(ax_, float)
+                for k, w in enumerate(order):
+                    a0, a1 = first[k], last[k] + 1
+                    q = Q[a0:a1]
+                    rel = q - c
+                    along = rel @ ax_
+                    rad = rel - along[:, None] * ax_
+                    dist = np.linalg.norm(rel, axis=1)
+                    j = int(np.argmin(dist))
+                    if dist[j] > reach:
+                        continue
+                    if it == iters - 1:
+                        held.setdefault(w, []).append(tname)
+                        rr0 = float(np.linalg.norm(rad[j]))
+                        EXT[tname] = max(EXT.get(tname, 0.0), rr0 + W[w]["r"])
+                    lim = rt - W[w]["r"] - 0.2
+                    for jj in range(max(0, j - 1), min(len(q), j + 2)):
+                        rr = np.linalg.norm(rad[jj])
+                        if rr > lim and not fixed[a0 + jj]:
+                            D[a0 + jj] -= rad[jj] / rr * (rr - lim) * 0.6
+                        if abs(along[jj]) > 6 and not fixed[a0 + jj]:
+                            D[a0 + jj] -= ax_ * along[jj] * 0.1
         # 3. smoothing and a light pull back toward the first path
         S = np.zeros_like(Q)
         inner = ~fixed
@@ -307,3 +352,5 @@ def relax(wires, radius, solids, own, iters=120, tol=0.3):
         keep = _dp(q, tol)
         pts = [W[w]["head"][0], W[w]["head"][1]] + [q[i] for i in keep[1:-1]] + [W[w]["tail"][0], W[w]["tail"][1]]
         wires[w]["p"] = [[round(float(x), 1) for x in p] for p in pts]
+        if held.get(w):
+            wires[w]["ties"] = sorted(held[w])

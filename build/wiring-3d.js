@@ -445,10 +445,13 @@ window.W3D = (function () {
         if (pert && lit) { nlit++; mine(o.w.a); mine(o.w.b); }
       }
       few = nlit <= 8;
+      /* a zip tie (a part marked tie) shows with the wires it holds */
+      var tieOp = {};
+      for (k in WR) { var xt = WR[k]; if (seen[k] && xt.w.ties) xt.w.ties.forEach(function (t) { tieOp[t] = Math.max(tieOp[t] || 0, xt.opT); }); }
       for (k in WR) if (!seen[k]) { var x = WR[k]; x.opT = 0; x.st = null; if (inst) x.op = 0; if (x.halo) x.halo.visible = false; if (x.bold) x.bold.visible = false; if (x.tag) x.tag.on = false; if (x.e0) { x.e0.on = false; x.e1.on = false; } }
       for (k in P) {
         var po = P[k], ps = st.parts[k], ctx = !ps && po.d.ctx;
-        po.opT = ps ? ps.op : ctx ? .22 : 0; if (inst) po.op = po.opT;
+        po.opT = ps ? ps.op : ctx ? .22 : po.d.tie ? (tieOp[k] || 0) : 0; if (inst) po.op = po.opT;
         po.sel = !!(ps && ps.sel); po.markT = ps ? ps.mark : null; po.live = !!ps;
         var own = !pert || !!pert.parts[k] || po.sel || !!(ps && ps.mark);
         /* a part the pick has nothing to do with is fainter here than on the drawing, where it is only an outline */
