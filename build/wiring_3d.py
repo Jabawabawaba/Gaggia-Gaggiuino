@@ -326,7 +326,10 @@ def build(fam, volts, shelly=False, pb=None):
         pump = [box((px, py, pz), (40, 40, 44), "black"),
                 cyl((px - 6, py + 26, pz), 8, 12, "cream"),
                 cyl((px + 4, py + 31, pz), 4, 22, "brass", a="x"),
-                spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY)]
+                spade((px - 6, py - 26, pz - 8), NY), spade((px + 6, py - 26, pz - 8), NY),
+                # what holds it: a steel bracket standing on the floor on its left (placed for clarity; the official photo
+                # shows the pump standing in the rear left corner, not how it's held)
+                box((px - 20.8, (py + 20) / 2, pz), (1.6, py + 20, 36), "steel")]
     else:
         # lying left to right, outlet to the left
         pump = [box((px, py, pz), (40, 40, 44), "black"),
@@ -366,7 +369,9 @@ def build(fam, volts, shelly=False, pb=None):
         m.t(nm, (fx + dx, fy, fz), fe, "pump", "", ("PU", "VN"), lead=7, own="pfuse")
     # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
     bx, bz = 2.0, 45.0
-    boiler = [cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
+    boiler = [cyl((bx, 1, bz), 50, 2, "steel"),   # the frame plate it's bolted down to (placed for clarity)
+              *[cyl((bx + 47 * math.cos(math.radians(a)), 3, bz + 47 * math.sin(math.radians(a))), 2.6, 2, "steel") for a in (45, 135, 225, 315)],
+              cyl((bx, 9, bz), 45, 14, "boiler"), cyl((bx, 44, bz), 38, 58, "boiler"),
               cyl((bx, 76, bz), 30, 6, "boiler"),
               # steam valve body and the knob outside the right-hand wall
               cyl((bx + 46, 80, bz), 9, 76, "boiler", a="x"), cyl((wall_x(bz) + 14, 80, bz), 17, 26, "black", a="x"),
@@ -451,6 +456,12 @@ def build(fam, volts, shelly=False, pb=None):
     if not gc:
         tx0, tx1, tz0, tz1, ty = -100.0, 16.0, -110.0, -30.0, 14.0
         tray = [box(((tx0 + tx1) / 2, ty - .8, (tz0 + tz1) / 2), (tx1 - tx0, 1.6, tz1 - tz0), "steel")]
+        # what holds it all (placed for clarity): the tray on four feet to the floor, the pump on two rubber mounts
+        for fx_, fz_ in ((tx0 + 6, tz0 + 6), (tx1 - 6, tz0 + 6), (tx0 + 6, tz1 - 6), (tx1 - 10, tz1 - 6)):
+            tray.append(box((fx_, (ty - 1.6) / 2, fz_), (6, ty - 1.6, 6), "steel"))
+        pb_ = 55 - 20   # the pump's underside (py - 20)
+        for mx in (-10 - 12, -10 + 12):
+            tray.append(cyl((mx, (ty + pb_) / 2, -55), 6, pb_ - ty, "dark"))
         TABS = {"chassis": tz1 - 6, "chassis:b": tz1 - 16}
         for z in TABS.values():
             tray.append(box((tx1 + .45, ty + 3.2, z), (.9, 9.6, 6.3), "steel"))
@@ -537,19 +548,31 @@ def build(fam, volts, shelly=False, pb=None):
             m.t(f"{J}:{pn}", (x + dx * i, y + dy * i, fz2 + (8 if mains else 5)), Z, "pcb", "J2, on the back" if J == "J2" else f"{J} {pn}", ("RR",), lead=10 if mains else 8)
     m.part("pcb", "Gaggiuino PCB", pcb, lp=(qx, qy + 40, qz + 6), short="PCB")
     # ----- pressure sensor, behind the boiler by the pump hose; its cable end
-    sx2, sy2, sz2 = 36.0, 26.0, -12.0
-    m.part("psens", "Pressure sensor", [cyl((sx2, sy2, sz2), 10, 30, "steel", a="x"), cyl((sx2 - 20, sy2, sz2), 6, 12, "brass", a="x"), cyl((sx2 + 19, sy2, sz2), 6, 8, "black", a="x")],
+    sx2, sy2, sz2 = 36.0, 11.0, -12.0   # lying at the base of the machine
+    # the official T-fitting method (one of two; the other is a pressure tap block): a tee in the pump-to-boiler hose,
+    # upright, about 65 mm above the boiler connection on the Pro (high enough to stand upright on the original
+    # Classic), a 200 to 250 mm branch, and the sensor at the base of the machine, lower than the tee. Drawn with a short
+    # piece of that hose through the tee (the rest of the hose isn't drawn); the tee's look and place, the hose piece
+    # and the branch's run are this site's
+    tee = (24.0, 72.0, -22.0)
+    hose = "steel" if not gc else "glass"
+    m.part("psens", "Pressure sensor", [cyl((sx2, sy2, sz2), 10, 30, "steel", a="x"), cyl((sx2 - 20, sy2, sz2), 6, 12, "brass", a="x"), cyl((sx2 + 19, sy2, sz2), 6, 8, "black", a="x"),
+                                        cyl(tee, 4.5, 16, "brass"), cyl((tee[0] + 6, tee[1], tee[2]), 3, 8, "brass", a="x"),
+                                        tube([(tee[0] - 2, tee[1] - 30, tee[2] - 6), (tee[0], tee[1] - 8, tee[2]), (tee[0], tee[1] + 8, tee[2]), (tee[0] + 2, tee[1] + 28, tee[2] + 4)], 4.0, hose),
+                                        tube([(tee[0] + 10, tee[1], tee[2]), (tee[0] + 22, tee[1] - 4, tee[2] - 2), (tee[0] + 26, tee[1] - 30, tee[2] - 2), (tee[0] + 18, sy2 + 14, sz2 - 6),
+                                              (sx2 - 30, sy2 + 3, sz2 - 2), (sx2 - 34, sy2, sz2), (sx2 - 26, sy2, sz2)], 2.4, "glass")],
            lp=(sx2 + 14, sy2 + 18, sz2), short="Pressure sensor")
     for nm in ("ps:OUT", "ps:GND", "ps:5V"):
         m.t(nm, (sx2 + 23, sy2, sz2), X, "psens", "", ("PSN",), lead=8)
     # ----- screen, on the front under the lamps; its cable comes in round the right-hand side
-    m.part("screen", "Screen", [box((0, 34, ZF + 9), (112, 72, 14), "black"), box((0, 34, ZF + 16.2), (96, 58, .8), "screen")],
+    m.part("screen", "Screen", [box((0, 34, ZF + 7), (112, 72, 14), "black"), box((0, 34, ZF + 14.2), (96, 58, .8), "screen")],
            lp=(0, -8, ZF + 10), short="Screen")
     for nm in ("scr:GND", "scr:RX", "scr:TX", "scr:5V"):
-        m.t(nm, (44, 40, ZF + 2), [.5, .5, -.7], "screen", "", ("RW3",), lead=14)
+        m.t(nm, (57, 40, ZF + 6), [1, 0, -.3], "screen", "", ("RW3",), lead=14)   # its cable leaves the screen's right-hand edge
     # ----- the optional ToFnLED: its cable runs down the gap on the right side to the board above the water tank
-    tp = (wall_x(-60) - 16, -8.0, -60.0)
-    m.part("tof", "ToFnLED (optional)", [box(tp, (22, 6, 30), "black")], lp=(tp[0] - 8, tp[1] - 12, tp[2]), short="ToFnLED")
+    tp = (wall_x(-60) - 16, -4.0, -60.0)   # against the underside of the frame above the tank, where its magnets hold it
+    # and the gap between the frame and the right-hand side its cable goes down (drawn as a dark slot; its size is this site's)
+    m.part("tof", "ToFnLED (optional)", [box(tp, (22, 6, 30), "black"), box((XR - 5, .15, -60), (9, .3, 34), "dark")], lp=(tp[0] - 8, tp[1] - 12, tp[2]), short="ToFnLED")
     m.t("tof", (tp[0], tp[1] + 3, tp[2]), Y, "tof", "", ("RW0",), lead=8)
     # ----- small pieces of the harness
     sn_p = (bx + 4, 104, bz - 52)
@@ -636,6 +659,35 @@ def build(fam, volts, shelly=False, pb=None):
     # by the valve, behind the boiler; and low beside the pump, on the side nearer the valve
     n("VN", (vx - 24, 52, vz - 8))
     n("EN", (sx, sy + 8, ZR - 2))
+    # ----- zip ties on stick-on mounts along both side walls, at the loom's wall nodes: the official Plug-and-Play
+    # photo shows two or three a side, and Finishing Touches says to zip-tie the bundle. Their places and sizes are this
+    # site's. Each is shown with the wires it holds (wiring_3d's relax pulls a wire passing close into it).
+    m.ties = []
+    for nd, rt in (("LW1", 10.0), ("LW2", 10.0), ("LW3", 10.0), ("RW1", 7.5), ("RW2", 7.5), ("RW3", 7.5)):
+        x, y, z = m.nodes[nd]
+        left = x < 0
+        if z <= ZT:
+            ax_ = (0.0, 0.0, 1.0)
+            wx = -XR if left else XR
+            nin = (1.0 if left else -1.0, 0.0, 0.0)
+        else:
+            dx, dz = (XR - XF), (ZF - ZT)
+            L = math.hypot(dx, dz)
+            ax_ = ((dx / L) if left else (-dx / L), 0.0, dz / L)
+            wx = -wall_x(z) if left else wall_x(z)
+            nin = ((dz / L) if left else (-dz / L), 0.0, (-dx / L) if left else (-dx / L))
+        wallp = (wx, y, z)
+        c = add(wallp, mul(nin, rt + 2.2))
+        up = (0.0, 1.0, 0.0)
+        side = nin
+        ring = [add(c, add(mul(side, (rt + .7) * math.cos(a)), mul(up, (rt + .7) * math.sin(a)))) for a in [i * math.pi / 8 for i in range(17)]]
+        pid = "tie:" + nd
+        m.part(pid, "Zip tie on a stick-on mount", [box(add(wallp, mul(nin, .8)), (1.6 if abs(nin[0]) > .5 else 14, 14, 14 if abs(nin[0]) > .5 else 1.6), "dark"),
+                                                     box(add(wallp, mul(nin, 2.0)), (3 if abs(nin[0]) > .5 else 6, 6, 6 if abs(nin[0]) > .5 else 3), "dark"),
+                                                     tube(ring, .7, "dark")])
+        m.parts[pid]["tie"] = 1
+        m.parts[pid]["tring"] = [c, nin, wallp]
+        m.ties.append((pid, c, ax_, rt, 22.0))
     e = m.edge
     e("FL", "FC"); e("FC", "FR")
     e("FL", "LW1", "L"); e("LW1", "LW2", "L"); e("LW2", "LW3", "L"); e("LW3", "RL", "L")
@@ -910,7 +962,24 @@ def settle(m, wires, shown, stock=()):
     def radius(wid):
         return 1.0 if wid in stock else SYS_R.get(wires[wid].get("sys"), 1.3)
 
-    relax3d.relax(wires, radius, solids, own)
+    # the housing's walls keep wires in, except a wire with an end outside the housing (the Shelly's enclosure, the
+    # screen on the front), which has to cross one
+    f = m.shell["foot"]
+    walls = []
+    for i in range(len(f)):
+        (x0, z0), (x1, z1) = f[i], f[(i + 1) % len(f)]
+        nx, nz = z1 - z0, -(x1 - x0)
+        L = math.hypot(nx, nz)
+        nx, nz = nx / L, nz / L
+        if nx * (0 - x0) + nz * (0 - z0) < 0:
+            nx, nz = -nx, -nz
+        walls.append(((x0, z0), (x1, z1), (nx, nz)))
+
+    def inside(p):
+        return all((p[0] - a[0]) * n[0] + (p[2] - a[1]) * n[1] > -0.5 for a, b, n in walls) and p[1] < m.shell["h"] + 30
+
+    keep_in = {wid for wid, w in wires.items() if inside(m.terms[w["a"]]["p"]) and inside(m.terms[w["b"]]["p"])}
+    relax3d.relax(wires, radius, solids, own, walls=walls, keep_in=keep_in, ties=getattr(m, "ties", None) if shown is not None else None)
 
 
 def piggyback_of(v):
@@ -1026,6 +1095,25 @@ def main():
             SETTLED.add(fk)
         out["variants"][key] = {"lib": lk, "fac": fk, "wires": T, "stk": S}
         print(key, len(T), "wires,", len(S), "stock leads", ("+ factory " + fk) if fk else "")
+    # draw each zip tie cinched round the wires it holds: its loop's radius is the furthest those wires reach from its
+    # middle, over every drawing that uses it, plus the tie's own thickness
+    import relax3d
+    for L in out["lib"].values():
+        for pid, d in L["parts"].items():
+            tr = d.pop("tring", None)
+            if not tr:
+                continue
+            c, nin = tr[0], tr[1]
+            R = max(3.0, relax3d.EXT.get(pid, 6.0)) + .8
+            ring = [add(c, add(mul(nin, R * math.cos(a)), mul((0.0, 1.0, 0.0), R * math.sin(a)))) for a in [i * math.pi / 8 for i in range(17)]]
+            d["prims"][2] = tube(ring, .7, "dark")
+            # the strap's two ends running back to the mount on the wall, where the bundle sits off it
+            wp = tr[2]
+            gap = dist(wp, c) - R
+            if gap > 3:
+                for sgn in (-1, 1):
+                    a = add(c, add(mul(nin, -R * .7), mul((0.0, 1.0, 0.0), sgn * R * .7)))
+                    d["prims"].append(tube([a, add(wp, add(mul(nin, 2.2), (0.0, sgn * 2.2, 0.0)))], .7, "dark"))
     s = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     open(os.path.join(HERE, "wiring-3d.json"), "w").write(s)
     print("wiring-3d.json", len(s) // 1024, "KB")
