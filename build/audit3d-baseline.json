@@ -1,0 +1,80 @@
+{
+ "cw-gc-120": {
+  "mm": 6,
+  "pairs": 1,
+  "through": 1,
+  "walls": 0
+ },
+ "cw-gc-230": {
+  "mm": 6,
+  "pairs": 1,
+  "through": 1,
+  "walls": 0
+ },
+ "cw-gcp-120": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 0,
+  "walls": 0
+ },
+ "cw-gcp-120-sh": {
+  "mm": 7,
+  "pairs": 1,
+  "through": 1,
+  "walls": 0
+ },
+ "cw-gcp-230": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 1,
+  "walls": 0
+ },
+ "cw-gcp-230-sh": {
+  "mm": 6,
+  "pairs": 1,
+  "through": 0,
+  "walls": 0
+ },
+ "fac:gc-120": {
+  "mm": 5,
+  "pairs": 1,
+  "through": 0,
+  "walls": 0
+ },
+ "fac:gc-230": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 0,
+  "walls": 0
+ },
+ "fac:gcp-120": {
+  "mm": 11,
+  "pairs": 2,
+  "through": 0,
+  "walls": 0
+ },
+ "fac:gcp-120-sh": {
+  "mm": 11,
+  "pairs": 2,
+  "through": 0,
+  "walls": 0
+ },
+ "si-gc-120": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 6,
+  "walls": 0
+ },
+ "si-gc-230": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 6,
+  "walls": 0
+ },
+ "si-gcp-120": {
+  "mm": 0,
+  "pairs": 0,
+  "through": 3,
+  "walls": 0
+ }
+}

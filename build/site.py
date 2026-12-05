@@ -555,6 +555,8 @@ def main():
         open(os.path.join(OUT, "docs", f), "w").write(md)
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     check_3d()
+    # the 3D model's geometry may not get worse than audit3d-baseline.json (wires through parts, walls, each other)
+    __import__("audit3d").check()
     os.makedirs(os.path.join(OUT, "3d"))
     for f, body in files_3d():
         open(os.path.join(OUT, "3d", f), "w").write(body)
