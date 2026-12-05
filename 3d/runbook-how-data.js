@@ -1063,6 +1063,7 @@ window.RBHOW=(function(){
         "Pick a profile on the home screen: swipe across the profile names.",
         "Dial in by the profile's targets, not a stock 25 to 30 second shot time.",
         "Profiles with pre-infusion and soak need a finer grind than stock to reach the same pressure.",
+        "With a Bluetooth scale: in Settings, Scales, turn on Bluetooth Scales only. Leave Hardware Scales off unless you fitted load cells, and Force Predictive Scales off, since it ignores every other scale. Check the weight moves on the home screen before the shot. (Leaving only Bluetooth Scales on is a Discord fix; Force Predictive Scales ignoring other scales is from the official manual.)",
         "With stop-on-weight, the shot stops a little early on purpose: the last of it is still on its way to the cup.",
         "Check Shot history: your first shot should be listed, and the SD card message gone. If the message is still there after a full shot, reseat the card with the machine unplugged and check it's FAT32.",
         "With Brew Delta on, the boiler reads high after a shot: wait for it to settle before the next one."
