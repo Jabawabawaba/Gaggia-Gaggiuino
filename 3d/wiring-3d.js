@@ -106,6 +106,8 @@ window.W3D = (function () {
       else if (p.t === 'tube') { var cv = new T.CatmullRomCurve3(p.pts.map(v3), false, 'centripetal'); g = new T.TubeGeometry(cv, 28, p.r, 8, false); }
       var m = new T.Mesh(g, material);
       if (p.p) m.position.set(p.p[0], p.p[1], p.p[2]);
+      /* a shape tipped about its own centre, around the x axis (a spade that slopes down) */
+      if (p.rx) m.rotation.x = p.rx;
       return m;
     }
 
@@ -180,7 +182,28 @@ window.W3D = (function () {
       var N = segs * 2, sm = curve.getSpacedPoints(N);
       var line = new T.Line(new T.BufferGeometry().setFromPoints(sm), new T.LineBasicMaterial()); line.userData.wire = key;
       G.wires.add(mesh); G.pick.add(line); mesh.visible = false;
-      return { key: key, w: w, sys: sys, curve: curve, len: len, segs: segs, RS: RS, rad: rad, mesh: mesh, mat: m, sm: sm, N: N, line: line, op: 0, opT: 0, halo: null, st: null, range: null };
+      var o = { key: key, w: w, sys: sys, curve: curve, len: len, segs: segs, RS: RS, rad: rad, mesh: mesh, mat: m, sm: sm, N: N, line: line, op: 0, opT: 0, halo: null, st: null, range: null };
+      if (w.cn) o.cn = [0, 1].map(function (i) { return w.cn[i] ? connMesh(w.cn[i], w.p, i) : null; });
+      return o;
+    }
+    /* what a wire end wears (the generator's cn): a 6.3 mm female flag over the spade (f), a bare female (b), a fork
+       under a screw (k), a JST plug (j), the boiler's covered circular connector (c). Each sits on the terminal and
+       turns to the way the wire leaves it; the wire's own opacity shows and hides it. */
+    var CNS = { f: [7.8, 3.6, 11, -3.4], b: [6.8, 1.8, 8.5, -3.6], k: [7.4, 9, 1.1, -1.4], j: [6.5, 6.5, 8, 3.6], c: [6, 6, 9, -2.4] };
+    function connMesh(c, p, end) {
+      var d = CNS[c[0]]; if (!d) return null;
+      var tip = v3(end ? p[p.length - 1] : p[0]), out = v3(end ? p[p.length - 2] : p[1]).sub(tip).normalize();
+      var g = c[0] === 'c' ? new T.CylinderGeometry(d[0] / 2, d[0] / 2, d[2], 16).rotateX(Math.PI / 2) : new T.BoxGeometry(d[0], d[1], d[2]);
+      var m = new T.Mesh(g, mat(c[1])); m.userData.cn = 1;
+      m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), out);
+      m.position.copy(tip).addScaledVector(out, d[3]);
+      /* the barrel the wire goes into, just behind the body */
+      if (c[0] !== 'j') {
+        var br = new T.Mesh(new T.CylinderGeometry(c[0] === 'k' ? 1.6 : 2.4, c[0] === 'k' ? 1.6 : 2.4, 4, 12).rotateX(Math.PI / 2), m.material);
+        br.position.set(0, c[0] === 'k' ? -d[1] / 2 - 1 : -d[1] / 4, c[0] === 'k' ? 1.6 : d[2] / 2 + 1.6); m.add(br);
+      }
+      m.visible = false; G.wires.add(m);
+      return m;
     }
     function at(o, f, out) {
       var x = clamp(f, 0, 1) * o.N, i = Math.min(o.N - 1, Math.floor(x)), t = x - i;
@@ -486,6 +509,7 @@ window.W3D = (function () {
         o = WR[k]; if (o.op !== o.opT) { o.op += (o.opT - o.op) * kf; if (Math.abs(o.op - o.opT) < .01) o.op = o.opT; }
         var vis = o.op > .012; o.mesh.visible = vis;
         if (vis) { var tr = o.op < .985; if (o.mat.transparent !== tr) { o.mat.transparent = tr; o.mat.depthWrite = !tr; o.mat.needsUpdate = true; } o.mat.opacity = o.op; }
+        if (o.cn) for (var ci = 0; ci < 2; ci++) { var cm = o.cn[ci]; if (!cm) continue; var cv = vis && !film && (!o.range || (ci ? o.range[1] > .985 : o.range[0] < .015)); cm.visible = cv; if (cv) { var cb = cm.material.userData.base * o.op, ct = cb < .985; if (cm.material.transparent !== ct) { cm.material.transparent = ct; cm.material.depthWrite = !ct; cm.material.needsUpdate = true; } cm.material.opacity = cb; } }
         if (o.halo && o.halo.visible && !vis) o.halo.visible = false;
         if (o.bold && o.bold.visible) { if (!vis) o.bold.visible = false; else o.bold.material.opacity = Math.min(1, o.op * 1.4); }
       }
