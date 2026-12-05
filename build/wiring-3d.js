@@ -28,7 +28,8 @@ window.W3D = (function () {
     glass: { c: 0xe6eef3, m: 0, r: .2, o: .6 }, screen: { c: 0x12294a, m: .1, r: .25, e: 0x1d4f90 }, green: { c: 0x2d7a4c, m: 0, r: .6 },
     glassbox: { c: 0x9fb4c8, m: 0, r: .4, o: .22 }, water: { c: 0x7fb2d9, m: 0, r: .2, o: .4 },
     funnel: { c: 0x3d4148, m: .05, r: .55, ds: 1 }, cord: { c: 0x202226, m: 0, r: .7 },
-    nylon: { c: 0xefe6d0, m: 0, r: .3, o: .9 }, nylonR: { c: 0xd23a2a, m: 0, r: .3, o: .88 }, nylonB: { c: 0x2f6fd0, m: 0, r: .3, o: .88 }
+    nylon: { c: 0xefe6d0, m: 0, r: .3, o: .9 }, nylonR: { c: 0xd23a2a, m: 0, r: .3, o: .88 }, nylonB: { c: 0x2f6fd0, m: 0, r: .3, o: .88 },
+    shroud: { c: 0x1e2024, m: 0, r: .7, o: .26 }
   };
   function v3(a) { return new T.Vector3(a[0], a[1], a[2]); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -80,7 +81,7 @@ window.W3D = (function () {
     var G = { shell: new T.Group(), parts: new T.Group(), wires: new T.Group(), fx: new T.Group(), pick: new T.Group() };
     scene.add(G.shell); scene.add(G.parts); scene.add(G.wires); scene.add(G.fx);
     var lib = null, libKey = null, sig = null, P = {}, WR = {}, JS = {}, L = [], areas = {}, wallMat = null, floorMat = null;
-    var dirty = true, raf = 0, lastT = 0, labelsOn = true, state = null, camAnim = null, disposed = false, onscreen = true, closeWas = null;
+    var dirty = true, raf = 0, lastT = 0, labelsOn = true, state = null, camAnim = null, disposed = false, onscreen = true, closeWas = null, phoneWas = null;
     var W = 300, H = 200, DPR = 1, YEL = new T.Color(0xffc21a);
 
     /* ----- materials ----- */
@@ -451,7 +452,7 @@ window.W3D = (function () {
       for (k in WR) if (!seen[k]) { var x = WR[k]; x.opT = 0; x.st = null; if (inst) x.op = 0; if (x.halo) x.halo.visible = false; if (x.bold) x.bold.visible = false; if (x.tag) x.tag.on = false; if (x.e0) { x.e0.on = false; x.e1.on = false; } }
       for (k in P) {
         var po = P[k], ps = st.parts[k], ctx = !ps && po.d.ctx;
-        po.opT = ps ? ps.op : ctx ? .22 : po.d.tie ? (tieOp[k] || 0) : 0; if (inst) po.op = po.opT;
+        po.opT = ps ? ps.op : ctx ? (po.d.cop || .22) : po.d.tie ? (tieOp[k] || 0) : 0; if (inst) po.op = po.opT;
         po.sel = !!(ps && ps.sel); po.markT = ps ? ps.mark : null; po.live = !!ps;
         var own = !pert || !!pert.parts[k] || po.sel || !!(ps && ps.mark);
         /* a part the pick has nothing to do with is fainter here than on the drawing, where it is only an outline */
@@ -477,16 +478,17 @@ window.W3D = (function () {
     }
     /* what shows at this zoom: wire tags once you are in closer than the whole machine (or always, when only some
        wires are lit), terminal names closer still (or for the part that is picked). With only some wires lit, the
-       terminal names are the ones those wires land on, at any zoom when the wires are few. */
+       terminal names are the ones those wires land on, at any zoom when the wires are few. On a phone-sized view
+       there's no room for all that: part names only, until something is picked; then that pick's tags and names. */
     function zlevel() { var d = cam.position.distanceTo(ctl.target) * 152 / ((areas.whole && areas.whole.r) || 152); return d < 410 ? 2 : d < 520 ? 1 : 0; }
     function pins() {
-      var z = zlevel(), k; closeWas = z;
+      var z = zlevel(), k, ph = W < 560; closeWas = z; phoneWas = ph;
       if (film) return;
       for (var i = 0; i < L.length; i++) {
         var o = L[i]; if (o.kind !== 'pin') continue; var po = P[o.part];
-        o.on = labelsOn && !!po && !!po.live && po.opT > .5 && (po.sel || (pert ? !!pert.terms[o.term] && (few || z === 2) : z === 2));
+        o.on = labelsOn && !!po && !!po.live && po.opT > .5 && (po.sel || (pert ? !!pert.terms[o.term] && (few || z === 2) : z === 2 && !ph));
       }
-      for (k in WR) { var w = WR[k], s = w.st; if (w.tag) w.tag.on = labelsOn && !!s && s.tag > .35 && s.op > .35 && (z > 0 || !!(state && state.dim)); }
+      for (k in WR) { var w = WR[k], s = w.st; if (w.tag) w.tag.on = labelsOn && !!s && s.tag > .35 && s.op > .35 && ((z > 0 && !ph) || !!(state && state.dim)); }
     }
 
     /* ----- per frame ----- */
@@ -506,7 +508,7 @@ window.W3D = (function () {
         if (p >= 1) camAnim = null;
       }
       ctl.update();
-      if (zlevel() !== closeWas) pins();
+      if (zlevel() !== closeWas || (W < 560) !== phoneWas) pins();
       var kf = RM ? 1 : Math.min(1, dt * 11), k, o;
       for (k in WR) {
         o = WR[k]; if (o.op !== o.opT) { o.op += (o.opT - o.op) * kf; if (Math.abs(o.op - o.opT) < .01) o.op = o.opT; }

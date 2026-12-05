@@ -189,10 +189,12 @@ class Model:
         self.shell = {}
         self.areas = {}
 
-    CTX = ("sock", "pump", "boiler", "sol", "swP", "swB", "swS", "housing", "lampP", "lampB", "lampS", "chassis", "cup")
+    CTX = ("sock", "pump", "boiler", "sol", "swP", "swB", "swS", "housing", "lampP", "lampB", "lampS", "chassis", "cup", "hose", "opvt", "drain")
 
-    def part(self, pid, name, prims, of=None, q=None, lp=None, short=None):
+    def part(self, pid, name, prims, of=None, q=None, lp=None, short=None, cop=None):
         d = {"n": name, "prims": prims}
+        if cop:
+            d["cop"] = cop   # a context part's own strength when the drawing doesn't show it (else .22)
         if pid in self.CTX:
             d["ctx"] = 1
         if of:
@@ -340,6 +342,10 @@ def build(fam, volts, shelly=False, pb=None):
                 # Dec 4); their spacing and height on that face are this site's
                 *tilt([spade(add(PSB[0], (0, 0, -8)), NZ), spade(add(PSB[1], (0, 0, -8)), NZ)], PSB[0], TL)]
     m.part("pump", "Pump", pump, lp=(px, py + (44 if gc else 26), pz), short="Pump")
+    if not gc:
+        # the Pro family's black plastic housing in the rear left corner, beside the pump (the official Pro photos and
+        # the builder's): drawn as a shadow only; what's in it isn't drawn, and its size is this site's
+        m.shell["ghost"].append(box((-86, 44, -78), (44, 60, 70), "shroud"))
     pn = ("PU",)
     # (on the Pro family a lead to the valve can also leave by the pump's left side)
     if gc:
@@ -564,6 +570,30 @@ def build(fam, volts, shelly=False, pb=None):
            lp=(sx2 + 14, sy2 + 18, sz2), short="Pressure sensor")
     for nm in ("ps:OUT", "ps:GND", "ps:5V"):
         m.t(nm, (sx2 + 23, sy2, sz2), X, "psens", "", ("PSN",), lead=8)
+    # ----- the hoses, drawn faint as context (every official photo and the builder's show them; wires are kept clear
+    # of them). The pump-to-boiler hose runs through the place the sensor's tee takes, so with the tee drawn the
+    # hose passes through it. Routes, the boiler fitting's place and the tank hole's size are this site's
+    tin, tout = (tee[0] + 2, tee[1] + 28, tee[2] + 4), (tee[0] - 2, tee[1] - 30, tee[2] - 6)   # the tee piece's ends
+    bfit = (12.0, 24.0, 7.0)   # the hose's fitting on the boiler's rear face
+    if gc:
+        # the original Classic: a PTFE tube from the brass elbow on the pump's top
+        hp = [(px + 15, py + 31, pz), (px + 30, py + 36, pz + 6), (px + 56, py + 56, pz + 22), tin, tee, tout,
+              (tout[0] - 4, tout[1] - 12, tout[2] + 18), bfit]
+        m.part("hose", "Pump hose", [tube(hp, 3.2, "white"), cyl(bfit, 4.5, 6, "brass", a="z")], short="", cop=.6)
+    else:
+        # the Pro family: the OPV is the black elbow on the pump's outlet end (the pump's own shapes); its clear return
+        # tube leaves its brass barb, over the pump and down to the hole into the tank, and the orange braided hose
+        # leaves the OPV's body from its side, over to the tee and down to the boiler (official photos, the builder's)
+        hp = [(px - 26, py + 4, pz + 14), (px - 28, py + 8, pz + 26), (px - 30, py + 30, pz + 32), (px - 20, py + 50, pz + 32),
+              (px + 10, py + 54, pz + 34), tin, tee, tout, (tout[0] - 4, tout[1] - 12, tout[2] + 18), bfit]
+        m.part("hose", "Pump hose (braided)", [tube(hp, 4.6, "orange"), cyl(bfit, 5, 6, "brass", a="z")],
+               lp=(px - 30, py + 62, pz + 30), short="Pump hose", cop=.6)
+        hole = (37.0, .3, -43.0)
+        m.part("opvt", "OPV return tube", [tube([(px - 47, py + 4, pz + 6), (px - 54, py + 8, pz + 4), (px - 48, py + 29, pz + 2),
+                                                 (px + 10, py + 29, pz + 2), (hole[0] - 8, 50, hole[2]), (hole[0], 22, hole[2]), (hole[0], 2, hole[2])], 2.6, "glass"),
+                                           cyl(hole, 12, .6, "black")], short="", cop=.6)
+    # the 3-way valve's drain: its clear tube on down to the drip tray (the first bit is the valve's own)
+    m.part("drain", "Valve drain tube", [tube([(vx - 36, 36, vz + 9), (vx - 44, 30, vz + 13), (vx - 50, 14, vz + 21), (vx - 52, 1, vz + 27)], 2.4, "glass")], short="", cop=.6)
     # ----- screen, on the front under the lamps; its cable comes in round the right-hand side
     m.part("screen", "Screen", [box((0, 34, ZF + 7), (112, 72, 14), "black"), box((0, 34, ZF + 14.2), (96, 58, .8), "screen")],
            lp=(0, -8, ZF + 10), short="Screen")
