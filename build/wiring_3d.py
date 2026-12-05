@@ -230,6 +230,20 @@ def wall_x(z):
     return XR - (z - ZT) / (ZF - ZT) * (XR - XF)
 
 
+def tilt(prims, pivot, rx):
+    """turn shapes about the x axis by rx (radians) around pivot: positions move, and each shape turns about its own
+    centre (the viewer's rx)"""
+    cs, sn = math.cos(rx), math.sin(rx)
+    out = []
+    for p in prims:
+        q = dict(p)
+        d = sub(p["p"], pivot)
+        q["p"] = V(pivot[0] + d[0], pivot[1] + d[1] * cs - d[2] * sn, pivot[2] + d[1] * sn + d[2] * cs)
+        q["rx"] = round(rx, 4)
+        out.append(q)
+    return out
+
+
 def spade(c, e, col="steel", w=6.3, l=8.0):
     """a 6.3 mm tab pointing along e, centred half its length out from c"""
     ax = "x" if abs(e[0]) > .5 else "y" if abs(e[1]) > .5 else "z"
@@ -301,7 +315,12 @@ def build(fam, volts, shelly=False, pb=None):
     m.t("sock:N", (sx, sy - 4, sz + 17), Z, "sock", "N", sn, lead=8)
     # ----- pump, with its 110 °C thermal fuse (the Classic's sits further left)
     px, py, pz = (-52, 46, -52) if gc else (-10, 55, -55)
-    PSP = ((px - 7, py + 4, pz - 30), (px + 7, py + 4, pz - 30))   # Pro family: the spades' tips, 8 mm out from the back face
+    # Pro family: the spades leave the middle of the coil's back face and slope down, 30 degrees below level (the builder's
+    # word, Dec 4; the angle, spacing and height are this site's). PSB their roots, PSP their tips, PSD the way they point
+    TL = math.radians(-30)
+    PSD = (0.0, round(math.sin(TL), 4), round(-math.cos(TL), 4))
+    PSB = ((px - 7, py + 4, pz - 22), (px + 7, py + 4, pz - 22))
+    PSP = tuple(add(b, mul(PSD, 8)) for b in PSB)
     if gc:
         # standing up: outlet on top, its brass elbow pointing right (the official photo of an opened Classic)
         pump = [box((px, py, pz), (40, 40, 44), "black"),
@@ -316,7 +335,7 @@ def build(fam, volts, shelly=False, pb=None):
                 cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
                 # its two spades stand out of the coil's back face, toward the back of the machine (the builder's word,
                 # Dec 4); their spacing and height on that face are this site's
-                spade(PSP[0], NZ), spade(PSP[1], NZ)]
+                *tilt([spade(add(PSB[0], (0, 0, -8)), NZ), spade(add(PSB[1], (0, 0, -8)), NZ)], PSB[0], TL)]
     m.part("pump", "Pump", pump, lp=(px, py + (44 if gc else 26), pz), short="Pump")
     pn = ("PU",)
     # (on the Pro family a lead to the valve can also leave by the pump's left side)
@@ -324,18 +343,25 @@ def build(fam, volts, shelly=False, pb=None):
         m.t("pump:A", (px - 6, py - 26, pz - 8), NY, "pump", "A", pn, lead=8)
         m.t("pump:B", (px + 6, py - 26, pz - 8), NY, "pump", "B", pn, lead=8)
     else:
-        m.t("pump:A", PSP[0], NZ, "pump", "A", ("PU", "PL"), lead=8)
-        m.t("pump:B", PSP[1], NZ, "pump", "B", ("PU", "PL"), lead=8)
+        m.t("pump:A", PSP[0], PSD, "pump", "A", ("PU", "PL"), lead=8)
+        m.t("pump:B", PSP[1], PSD, "pump", "B", ("PU", "PL"), lead=8)
     # the fuse: taped to the coil; its two leads end in connectors beside the pump
     if gc:
         fx, fy, fz, fe, fb, fs = px + 14, py - 6, pz + 26, Z, (px + 8, py + 6, pz + 23), 1
+        fuse = [sph(fb, 4.5, "blue"),
+                tube([fb, (fb[0] + 4, fb[1] - 6, fb[2] + 4 * fs), (fx - 3, fy, fz)], 1.1, "white"),
+                tube([fb, (fb[0] + 6, fb[1] - 4, fb[2] + 4 * fs), (fx + 5, fy, fz)], 1.1, "white")]
     else:
-        # Pro family: on the coil's back face beside its spades, where the builder's photo shows it (Dec 4)
-        fx, fy, fz, fe, fb, fs = px + 24, py - 8, pz - 34, NZ, (px + 21, py + 4, pz - 24), -1
-    m.part("pfuse", "Pump's 110 °C fuse", [sph(fb, 4.5, "blue"),
-                                           tube([fb, (fb[0] + 4, fb[1] - 6, fb[2] + 4 * fs), (fx - 3, fy, fz)], 1.1, "white"),
-                                           tube([fb, (fb[0] + 6, fb[1] - 4, fb[2] + 4 * fs), (fx + 5, fy, fz)], 1.1, "white")],
-           of="pump", q=".fuse", lp=(fb[0], fb[1] + 10, fb[2]), short="110 °C fuse")
+        # Pro family: as the builder's photo shows it (Dec 4), a small cylinder in a clear silicone sleeve lying in a slot
+        # on the coil's back face beside the spades, with white leads; sizes are this site's
+        fb = (px + 22, py + 4, pz - 24.5)
+        fx, fy, fz, fe, fs = px + 22, py - 12, pz - 44, NZ, -1
+        a, b = (fb[0] - 6, fb[1], fb[2]), (fb[0] + 6, fb[1], fb[2])
+        fuse = [box((fb[0], fb[1], pz - 22.6), (16, 7, 1.2), "dark"),          # the slot it lies in
+                cyl(fb, 2.4, 10, "blue", a="x"), cyl(fb, 3.1, 22, "glass", a="x"),
+                tube([(a[0] - 5, a[1], a[2]), (a[0] - 8, a[1] - 6, a[2] - 3), (fx - 3, fy, fz)], .9, "white"),
+                tube([(b[0] + 5, b[1], b[2]), (b[0] + 6, b[1] - 6, b[2] - 3), (fx + 5, fy, fz)], .9, "white")]
+    m.part("pfuse", "Pump's 110 °C fuse", fuse, of="pump", q=".fuse", lp=(fb[0], fb[1] + 10, fb[2]), short="110 °C fuse")
     for nm, dx in (("pf:in", -3), ("pf:out", 5), ("pf:1", -3), ("pf:2", 5), ("pf:tab", 1)):
         m.t(nm, (fx + dx, fy, fz), fe, "pump", "", ("PU", "VN"), lead=7, own="pfuse")
     # ----- boiler: flange, body, four element pins, earth lug on its left, steam valve to the right-hand knob
@@ -565,7 +591,7 @@ def build(fam, volts, shelly=False, pb=None):
     SP = {  # Pro family
         "Ba": ((btp[0] - 22, btp[1] + 14, btp[2] - 8), ("BTL",)), "Bb": ((btp[0] - 22, btp[1] + 14, btp[2] + 8), ("BTL",)),
         "Sa": ((rx - 40, ry - 14, rz + 26), ("RL",)), "Sb": ((rx - 40, ry + 12, rz + 26), ("RL",)),
-        "Pb": ((px - 18, py - 26, pz - 36), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),  # Pb parked behind the pump
+        "Pb": ((px - 22, py - 34, pz - 42), ("PU",)), "Pa": ((px + 6, py - 36, pz - 10), ("PU",)),  # Pb parked behind the pump
         "B4": ((-14, 124, TIP - 8), ("FC", "FL")), "S4": ((43, 117, TIP - 8), ("FR",)), "S5": ((58, 84, TIP - 16), ("FR",)),
         # Classic
         "P1-2": ((36, 100, TIP - 10), ("FR", "FC")), "1": ((48, 122, TIP - 14), ("FR",)), "2": ((48, 78, TIP - 14), ("FR",)),
@@ -575,12 +601,12 @@ def build(fam, volts, shelly=False, pb=None):
         pid = "f:" + lab
         if lab == "Pa" and not gc:
             # it stays on the pump's spade B, which points back: mouth toward the pump, its lead behind
-            m.part(pid, "Stock connector " + lab, qd_female(add(PSP[1], (0, 0, 7)), "z", -1, w=7.0, h=6.0, col="nylon"),
+            # on spade B, tipped with it; its own lead and a run piggybacked on it leave from its back, away from the pump
+            m.part(pid, "Stock connector " + lab, tilt(qd_female(add(PSB[1], (0, 0, -1)), "z", -1, w=7.0, h=6.0, col="nylon"), PSB[1], TL),
                    lp=(PSP[1][0], PSP[1][1] + 9, PSP[1][2]), short=lab)
-            # its own lead and a run piggybacked on it both leave from its back, away from the pump
-            c = add(PSP[1], (0, 0, 7 - 13))
-            m.t(pid, add(c, (-1.5, 0, 0)), NZ, pid, lab, near, lead=6)
-            m.t(pid + "~", add(c, (1.5, 0, 0)), NZ, pid, lab, near, lead=6)
+            c = add(PSB[1], mul(PSD, 14))
+            m.t(pid, add(c, (-1.5, 0, 0)), PSD, pid, lab, near, lead=6)
+            m.t(pid + "~", add(c, (1.5, 0, 0)), PSD, pid, lab, near, lead=6)
             continue
         # a female on its stock lead (which comes in behind, +z), its mouth toward the spade that goes in (-z)
         m.part(pid, "Stock connector " + lab, qd_female(add(p, (0, 0, -6)), "z", 1, w=7.0, h=6.0, col="nylon"), lp=(p[0], p[1] + 9, p[2]), short=lab)
@@ -797,6 +823,96 @@ def lib_of(m):
     return out
 
 
+INLINE = re.compile(r"^(x1a|x1b|n1a|l4b|sn|s6|tc|psens|screen|tof|shelly|encl|J\d+|pbk)$")
+
+
+def end_conn(m, t, text, factory=False):
+    """what a wire end is drawn wearing, from its run's own end text (the official cut list's words on Plug-and-Play):
+    [kind, material] or 0. Kinds: f a 6.3 mm nylon female over the spade (red or blue only where the cut list calls it
+    a flag, as the official parts list colors the flags; plain nylon otherwise), b a bare (uninsulated) or thin-sleeved
+    female, k a fork under the SSR's screw, j a plug at a low-voltage PCB socket, c the boiler's circular connector with
+    its cover. 0 where the end goes into a part the model already draws (a splice, an in-line connector, a piggyback,
+    a stock connector), where it is a part's own lead or a cable's far end, and on factory wires (stock connectors vary
+    and no list names them)"""
+    if factory:
+        return 0
+    T = m.terms[t]
+    part = T["part"]
+    text = (text or "").lower()
+    if part == "pcb" and not re.match(r"J1[0-3]:", t):
+        return ["j", "dark"]
+    if INLINE.match(part) or part.startswith("f:") or re.match(r"J\d:", t):
+        return 0
+    if any(w in text for w in ("piggyback", "butt splice", "own lead", "loose")) or ("female" not in text and re.search(r"\bmale\b", text)):
+        return 0
+    if "fork" in text or part == "ssr":
+        return ["k", "steel"]
+    if "circular" in text:
+        return ["c", "nylon"]
+    if "uninsulated" in text or "thin sleeve" in text:
+        return ["b", "steel"]
+    if "flag" in text:
+        return ["f", "nylonB" if ("blue" in text or "two wire" in text) else "nylonR"]
+    return ["f", "nylon"]
+
+
+def put_conns(m, wires, text_of, factory=False):
+    """one connector per terminal in a drawing: on the first wire (by id) that ends there, the others share it"""
+    seen = set()
+    for wid in sorted(wires):
+        w = wires[wid]
+        cn = []
+        for i, t in enumerate((w["a"], w["b"])):
+            c = 0 if t in seen else end_conn(m, t, text_of(wid, i), factory)
+            if c:
+                seen.add(t)
+            cn.append(c)
+        if any(cn):
+            w["cn"] = cn
+
+
+SYS_R = {"L": 1.45, "H": 1.45, "N": 1.45, "E": 1.35, "LV": 1.0, "LVG": 1.0, "S": 1.2, "LMP": 1.1, "STK": 1.0, "OPT": 1.0}
+SETTLED = set()
+
+
+def settle(m, wires, shown, stock=()):
+    """relax3d.relax over one drawing's wires: the solids are the parts that drawing shows (or, for a factory drawing,
+    every part its wires land on) plus the machine's own context parts; a wire may touch the parts it lands on near
+    its ends"""
+    import relax3d
+    parts = m.parts
+    used = set(shown or ())
+    for w in wires.values():
+        for t in (w["a"], w["b"]):
+            T = m.terms[t]
+            used.add(T["part"])
+            if T.get("own"):
+                used.add(T["own"])
+    for pid, d in parts.items():
+        if d.get("ctx"):
+            used.add(pid)
+    for pid, d in list(parts.items()):
+        if d.get("of") in used and (shown is None or not d.get("q") or pid == "pfuse"):
+            used.add(pid)
+    solids = {pid: relax3d.shape_fns(parts[pid]["prims"]) for pid in used if pid in parts and not pid.startswith("x:")}
+
+    def own(wid, end):
+        T = m.terms[wires[wid]["a" if end == 0 else "b"]]
+        s = {T["part"]}
+        if T.get("own"):
+            s.add(T["own"])
+        for pid in list(s):
+            if parts.get(pid, {}).get("of"):
+                s.add(parts[pid]["of"])
+        s |= {pid for pid, d in parts.items() if d.get("of") in s}
+        return s
+
+    def radius(wid):
+        return 1.0 if wid in stock else SYS_R.get(wires[wid].get("sys"), 1.3)
+
+    relax3d.relax(wires, radius, solids, own)
+
+
 def piggyback_of(v):
     """from the runs' own ends: the valve terminal with a piggyback, the label of the run that ends in it, and the labels
     of the runs that plug onto its tab"""
@@ -896,6 +1012,18 @@ def main():
                     if p[0] not in m.parts:
                         raise SystemExit(f"3D model: no part {p[0]!r} (factory {fk})")
                 out["fac"][fk] = {"lib": lk, "wires": wires_for(m, fj)}
+        # settle the wires beside each other and clear of the parts (relax3d.py), the drawing's own wires and stock
+        # leads together; the factory wires on their own
+        def tx(wid, i):
+            r = runs.get(wid)
+            return ((r or {}).get("ends") or ["", ""])[i] if r else ""
+        put_conns(m, T, tx)
+        shown = {p[0] for p in tm.parts}
+        settle(m, dict(T, **S), shown, stock=set(S))
+        if fk and fk not in SETTLED:
+            settle(m, out["fac"][fk]["wires"], None)
+            put_conns(m, out["fac"][fk]["wires"], lambda w, i: "", factory=True)
+            SETTLED.add(fk)
         out["variants"][key] = {"lib": lk, "fac": fk, "wires": T, "stk": S}
         print(key, len(T), "wires,", len(S), "stock leads", ("+ factory " + fk) if fk else "")
     s = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
