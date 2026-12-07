@@ -317,9 +317,10 @@ def build(fam, volts, shelly=False, pb=None):
     m.t("sock:N", (sx, sy - 4, sz + 17), Z, "sock", "N", sn, lead=8)
     # ----- pump, with its 110 °C thermal fuse (the Classic's sits further left)
     px, py, pz = (-52, 46, -52) if gc else (-10, 55, -55)
-    # Pro family: the spades leave the middle of the coil's back face and slope down, 30 degrees below level (the builder's
-    # word, Dec 4; the angle, spacing and height are this site's). PSB their roots, PSP their tips, PSD the way they point
-    TL = math.radians(-30)
+    # Pro family: the spades leave the middle of the coil's back face and point almost straight down, 75 degrees below
+    # level (the builder's word, Dec 4 and Dec 7; the angle, spacing and height are this site's). PSB their roots, PSP
+    # their tips, PSD the way they point
+    TL = math.radians(-75)
     PSD = (0.0, round(math.sin(TL), 4), round(-math.cos(TL), 4))
     PSB = ((px - 7, py + 4, pz - 22), (px + 7, py + 4, pz - 22))
     PSP = tuple(add(b, mul(PSD, 8)) for b in PSB)
@@ -333,10 +334,14 @@ def build(fam, volts, shelly=False, pb=None):
                 # shows the pump standing in the rear left corner, not how it's held)
                 box((px - 20.8, (py + 20) / 2, pz), (1.6, py + 20, 36), "steel")]
     else:
-        # lying left to right, outlet to the left
+        # lying left to right; the OPV sits on top (the builder's word, Dec 2 and Dec 7, and the official Classic Pro
+        # photo): a short brass riser up from the pump's outlet into the black valve body lying along the top, its brass
+        # end fitting and barb to the right. Sizes and places are this site's
         pump = [box((px, py, pz), (40, 40, 44), "black"),
-                cyl((px - 26, py + 4, pz + 6), 9, 24, "black", a="x"),
-                cyl((px - 42, py + 4, pz + 6), 4, 10, "brass", a="x"),
+                cyl((px - 12, py + 24, pz + 6), 4.5, 10, "brass"),
+                cyl((px - 6, py + 31, pz + 6), 8, 32, "black", a="x"),
+                cyl((px + 14, py + 31, pz + 6), 5, 8, "brass", a="x"),
+                cyl((px + 21, py + 31, pz + 6), 2.2, 6, "brass", a="x"),
                 cyl((px + 24, py, pz - 4), 8, 12, "cream", a="x"),
                 # its two spades stand out of the coil's back face, toward the back of the machine (the builder's word,
                 # Dec 4); their spacing and height on that face are this site's
@@ -581,16 +586,16 @@ def build(fam, volts, shelly=False, pb=None):
               (tout[0] - 4, tout[1] - 12, tout[2] + 18), bfit]
         m.part("hose", "Pump hose", [tube(hp, 3.2, "white"), cyl(bfit, 4.5, 6, "brass", a="z")], short="", cop=.6)
     else:
-        # the Pro family: the OPV is the black elbow on the pump's outlet end (the pump's own shapes); its clear return
-        # tube leaves its brass barb, over the pump and down to the hole into the tank, and the orange braided hose
-        # leaves the OPV's body from its side, over to the tee and down to the boiler (official photos, the builder's)
-        hp = [(px - 26, py + 4, pz + 14), (px - 28, py + 8, pz + 26), (px - 30, py + 30, pz + 32), (px - 20, py + 50, pz + 32),
-              (px + 10, py + 54, pz + 34), tin, tee, tout, (tout[0] - 4, tout[1] - 12, tout[2] + 18), bfit]
+        # the Pro family: the OPV is the black valve on top of the pump (the pump's own shapes); the orange braided hose
+        # leaves the valve body's front, over to the tee and down to the boiler, and its clear return tube leaves the
+        # brass barb on its right-hand end, down beside the pump to the hole into the tank (official photos, the builder's)
+        hp = [(px - 6, py + 31, pz + 13), (px - 6, py + 34, pz + 22), (px + 4, py + 42, pz + 30), (tin[0] - 8, tin[1] + 6, tin[2] - 2),
+              tin, tee, tout, (tout[0] - 4, tout[1] - 12, tout[2] + 18), bfit]
         m.part("hose", "Pump hose (braided)", [tube(hp, 4.6, "orange"), cyl(bfit, 5, 6, "brass", a="z")],
-               lp=(px - 30, py + 62, pz + 30), short="Pump hose", cop=.6)
+               lp=(px - 6, py + 56, pz + 24), short="Pump hose", cop=.6)
         hole = (37.0, .3, -43.0)
-        m.part("opvt", "OPV return tube", [tube([(px - 47, py + 4, pz + 6), (px - 54, py + 8, pz + 4), (px - 48, py + 29, pz + 2),
-                                                 (px + 10, py + 29, pz + 2), (hole[0] - 8, 50, hole[2]), (hole[0], 22, hole[2]), (hole[0], 2, hole[2])], 2.6, "glass"),
+        m.part("opvt", "OPV return tube", [tube([(px + 24, py + 31, pz + 6), (px + 30, py + 30, pz + 6), (px + 36, py + 22, pz + 8),
+                                                 (hole[0] - 2, 40, hole[2] - 6), (hole[0], 22, hole[2]), (hole[0], 2, hole[2])], 2.6, "glass"),
                                            cyl(hole, 12, .6, "black")], short="", cop=.6)
     # the 3-way valve's drain: its clear tube on down to the drip tray (the first bit is the valve's own)
     m.part("drain", "Valve drain tube", [tube([(vx - 36, 36, vz + 9), (vx - 44, 30, vz + 13), (vx - 50, 14, vz + 21), (vx - 52, 1, vz + 27)], 2.4, "glass")], short="", cop=.6)
